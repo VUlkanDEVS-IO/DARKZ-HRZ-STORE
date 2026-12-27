@@ -10,14 +10,23 @@ Protótipo original de terror em primeira pessoa para DARKZBLOX Studio.
 5. No celular, use os controles na tela.
 
 ## Conteúdo
-- Lobby e elevador 3D.
-- Hotel procedural com dez portas numeradas.
-- Interação de portas, móveis e esconderijo.
-- Primeiro encontro de entidade no quarto 05.
-- Condição de vitória ao chegar à porta 10.
+- Lobby 3D com elevador.
+- Hotel procedural de dez portas, com molduras, rodapés, quadros, arandelas, lustres, mesas e armários detalhados.
+- Portas e portas de armário com animação suave de dobradiça.
+- Áudio procedural local via Web Audio: ambiência grave, rangidos, passos, aviso, corrida, batimentos e impacto.
+- Perseguição com entidade 3D articulada, aproximação acelerada, animação de corrida, áudio de alerta e janela para esconder-se.
+- Condição de vitória ao alcançar a porta 10.
+- Teclado/mouse e controles básicos de toque.
 
-## Limitações do protótipo
-- Single-player local; ainda não conectado a salas multiplayer.
+## Controles
+- WASD: mover.
+- Mouse: olhar.
+- E: interagir / entrar ou sair do armário.
+- Shift: correr.
+- Esc: liberar o mouse.
+
+## Limitações
+- Single-player local; ainda não conectado às salas multiplayer do DARKZ Game Runtime.
 - Sem salvamento persistente.
-- Modelos, sons e materiais são placeholders 3D gerados no próprio jogo.
-- Requer WebGL e acesso ao CDN do Three.js.
+- Geometria e áudio são gerados em tempo real; não há assets externos de DOORS.
+- Requer WebGL, acesso ao CDN do Three.js e suporte a Web Audio.
