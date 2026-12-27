@@ -70,17 +70,38 @@ function artMarkup(g){return '<div class="game-art '+escapeHTML(g.art||"art-cust
 function cardMarkup(g){return '<button type="button" class="game-card" data-game-id="'+escapeHTML(g.id)+'">'+artMarkup(g)+'<span class="game-card-title">'+escapeHTML(g.title)+'</span><span class="game-card-creator">'+escapeHTML(g.creator||"@"+(state.profile?.username||"criador"))+' · '+escapeHTML(g.category)+'</span><span class="status-pill">'+escapeHTML(g.status)+'</span></button>';}
 function bindGameCards(){$$("[data-game-id]").forEach(b=>b.addEventListener("click",()=>openGame(b.dataset.gameId)));}
 function renderCatalog(){
- const q=($("#catalog-search")?.value||"").trim().toLowerCase(),items=allGames().filter(g=>(!String(g.id).startsWith("user-")||g.listed)&&(state.filter==="all"||(g.filters||[]).includes(state.filter))&&(!q||(g.title+" "+g.creator+" "+g.category+" "+g.description).toLowerCase().includes(q)));
- $("#catalog-grid").innerHTML=items.length?items.map(cardMarkup).join(""):'<p class="muted">Nenhum conceito corresponde a esta pesquisa ou categoria.</p>';
+ const q=($("#catalog-search")?.value||"").trim().toLowerCase();
+ const items=allGames().filter(g=>(!String(g.id).startsWith("user-")||g.listed)
+  &&(state.filter==="all"||(g.filters||[]).includes(state.filter))
+  &&(!q||(g.title+" "+g.creator+" "+g.category+" "+g.description).toLowerCase().includes(q)));
+ $("#catalog-grid").innerHTML=items.length?items.map(cardMarkup).join(""):'<p class="muted">Nenhum conceito corresponde à pesquisa ou categoria.</p>';
  $("#home-catalog-grid").innerHTML=allGames().filter(g=>!String(g.id).startsWith("user-")||g.listed).slice(0,6).map(cardMarkup).join("");
  bindGameCards();
 }
-function renderProfileCollections(){
- const mine=userGames(),fav=allGames().filter(g=>favorites().includes(g.id));
- $("#profile-games-grid").innerHTML=mine.length?mine.map(cardMarkup).join(""):"";$("#profile-games-empty").hidden=mine.length>0;
- $("#profile-favorites-grid").innerHTML=fav.length?fav.map(cardMarkup).join(""):"";$("#profile-favorites-empty").hidden=fav.length>0;
- bindGameCards();
+function profileProjectCard(p){
+ const g={title:p.title,creator:"Projeto pessoal",category:p.category,status:p.status,art:"art-custom",mark:p.title,sub:"PROJETO R36S"};
+ return '<button type="button" class="game-card" data-studio-project-id="'+escapeHTML(p.id)+'">'+artMarkup(g)+'<span class="game-card-title">'+escapeHTML(p.title)+'</span><span class="game-card-creator">'+escapeHTML(p.category)+'</span><span class="status-pill">'+escapeHTML(p.status)+'</span></button>';
 }
+function openSavedProject(id){
+ const p=(state.remoteProjects||[]).find(x=>x.id===id)||userGames().find(x=>x.id===id);
+ if(!p)return;
+ $("#studio-title").value=p.title||"";
+ $("#studio-category").value=p.category||"Aventura";
+ $("#studio-description").value=p.description||"";
+ $("#studio-prompt").value=p.prompt||"";
+ setView("creators");goStudioStep(0);
+}
+function renderProfileCollections(){
+ const mine=ONLINE?(state.remoteProjects||[]):userGames();
+ const fav=allGames().filter(g=>favorites().includes(g.slug||g.id));
+ $("#profile-games-grid").innerHTML=mine.map(profileProjectCard).join("");
+ $("#profile-games-empty").hidden=mine.length>0;
+ $("#profile-favorites-grid").innerHTML=fav.map(cardMarkup).join("");
+ $("#profile-favorites-empty").hidden=fav.length>0;
+ bindGameCards();
+ $$("[data-studio-project-id]").forEach(b=>b.addEventListener("click",()=>openSavedProject(b.dataset.studioProjectId)));
+}
+
 function openGame(id){
  const g=allGames().find(x=>x.id===id);if(!g)return;state.selectedGame=g;
  $("#game-detail-art").innerHTML=artMarkup(g);$("#game-detail-title").textContent=g.title;$("#game-detail-creator").textContent=(g.creator||"Criado no Studio")+" · "+g.category;$("#game-detail-description").textContent=g.description;$("#game-detail-status").textContent=g.status;
