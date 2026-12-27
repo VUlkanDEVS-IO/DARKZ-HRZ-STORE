@@ -25,5 +25,4 @@
       "new_sqlite_classes": ["DarkzGameRoom"]
     }
   ],
-  "limits": { "cpu_ms": 30000 }
 }
