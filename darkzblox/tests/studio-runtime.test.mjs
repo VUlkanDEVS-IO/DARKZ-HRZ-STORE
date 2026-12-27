@@ -67,3 +67,39 @@ test('studio runtime creates separate Luau states and runs server scripts before
   assert.deepEqual(execution.map(x => x[2]), ['server', 'client']);
   runtime.close();
 });
+
+let RealLuauState = null;
+try {
+  ({ LuauState: RealLuauState } = await import('luau-web'));
+} catch {}
+
+test('real Luau Web VM executes a client-server ping-pong through the bridge', { skip: !RealLuauState }, async () => {
+  const logs = [];
+  const runtime = await createStudioRuntime({
+    LuauState: RealLuauState,
+    scripts: [
+      {
+        kind: 'server',
+        path: 'ServerScriptService/Main.server.luau',
+        code: `DARKZ.OnClientMessage(function(playerId, channel, payload)
+  if channel == "ping" then
+    DARKZ.SendToClient(playerId, "pong", "PONG:" .. payload)
+  end
+end)`,
+      },
+      {
+        kind: 'client',
+        path: 'StarterPlayerScripts/Local.client.luau',
+        code: `DARKZ.OnServerMessage(function(channel, payload)
+  print(channel .. ":" .. payload)
+end)
+DARKZ.SendToServer("ping", "hello")`,
+      },
+    ],
+    onLog: line => logs.push(line),
+  });
+  assert.equal(runtime.results.server[0].ok, true);
+  assert.equal(runtime.results.client[0].ok, true);
+  assert.ok(logs.some(line => line.includes('pong:PONG:hello')), logs.join('\\n'));
+  runtime.close();
+});
