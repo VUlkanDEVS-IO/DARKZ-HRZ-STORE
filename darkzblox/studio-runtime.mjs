@@ -79,7 +79,7 @@ function makeEnvironment(role, bridge, onLog, playerId) {
     warn: (...args) => write("[WARN]", args),
     DARKZ: {
       role,
-      OnServerMessage: callback => bridge.onClientMessage(callback, playerId),
+      OnServerMessage: callback => bridge.onClientMessage((_playerId, channel, payload) => callback(channel, payload), playerId),
       SendToServer: (channel, payload) => bridge.clientSendToServer(playerId, channel, payload),
       GetPlayerId: () => playerId,
     },
