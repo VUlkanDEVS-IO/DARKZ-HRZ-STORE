@@ -1,1 +1,1 @@
-This folder contains the built output assets for the worker "darkz-game-runtime" generated at 2026-12-27T21:51:00.971Z.
+This folder contains the built output assets for the worker "darkz-game-runtime" generated at 2026-12-27T22:24:18.309Z.
