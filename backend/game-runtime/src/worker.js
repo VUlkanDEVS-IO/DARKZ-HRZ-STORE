@@ -24,8 +24,10 @@ const encoder = new TextEncoder();
 let ticketSchemaPromise;
 
 async function sha256(value) {
-  const digest = await crypto.subtle.digest("SHA-256", encoder.encode(value));
-  return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(value)));
+  let binary = "";
+  for (const byte of digest) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
 }
 function randomTicket() {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
