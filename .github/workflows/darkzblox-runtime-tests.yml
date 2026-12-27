@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "darkzblox/studio-runtime.mjs"
+      - "darkzblox/studio-engine.js"
       - "darkzblox/tests/**"
       - ".github/workflows/darkzblox-runtime-tests.yml"
   pull_request:
