@@ -226,11 +226,43 @@ async function logout(){
 
 function editProfile(){
  if(!state.profile){openAuth("signup");return;}
- $("#edit-display-name").value=state.profile.displayName||"";$("#edit-username").value=state.profile.username||"";$("#edit-bio").value=state.profile.bio||"";
- state.avatarFile=null;state.avatarPreview=state.profile.avatarUrl||"";state.avatarPreset=state.profile.avatarPreset||"";state.avatarColor=state.profile.avatarColor||"#393B3D";
+ $("#edit-display-name").value=state.profile.displayName||"";
+ $("#edit-username").value=state.profile.username||"";
+ $("#edit-bio").value=state.profile.bio||"";
+ state.avatarFile=null;state.avatarPreview=state.profile.avatarUrl||"";
+ state.avatarPreset=state.profile.avatarPreset||"";state.avatarColor=state.profile.avatarColor||"#393B3D";
+ state.avatarChanged=false;
  $$(".color-choice").forEach(b=>b.classList.toggle("selected",b.dataset.avatarColor===state.avatarColor));
  $$(".avatar-preset").forEach(b=>b.classList.toggle("selected",b.dataset.preset===state.avatarPreset));
- avatar($("#edit-avatar-preview"),state.profile,"avatar-editor");$("#avatar-file").value="";showDialog($("#profile-dialog"));
+ avatar($("#edit-avatar-preview"),state.profile,"avatar-editor");
+ $("#avatar-file").value="";showDialog($("#profile-dialog"));
+}
+function imageAsWebp(dataUrl){
+ return new Promise((resolve,reject)=>{
+  const img=new Image();
+  img.onload=()=>{
+   const scale=Math.min(1,128/Math.max(img.width,img.height));
+   const canvas=document.createElement("canvas");
+   canvas.width=Math.max(1,Math.round(img.width*scale));
+   canvas.height=Math.max(1,Math.round(img.height*scale));
+   canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+   const attempt=quality=>canvas.toBlob(blob=>{
+    if(!blob){reject(new Error("Não foi possível converter a foto."));return;}
+    const reader=new FileReader();
+    reader.onload=()=>{
+     const value=String(reader.result||"");
+     if(value.length>90000&&quality>.34)attempt(quality-.12);
+     else if(value.length>90000)reject(new Error("A foto convertida excede o limite do servidor."));
+     else resolve(value);
+    };
+    reader.onerror=()=>reject(new Error("Falha ao ler a imagem convertida."));
+    reader.readAsDataURL(blob);
+   },"image/webp",quality);
+   attempt(.78);
+  };
+  img.onerror=()=>reject(new Error("A imagem selecionada não pôde ser aberta."));
+  img.src=dataUrl;
+ });
 }
 async function saveProfile(e){
  e.preventDefault();if(!state.profile)return;
@@ -239,14 +271,23 @@ async function saveProfile(e){
  const button=$("#profile-form button[type=submit]");button.disabled=true;
  try{
   let avatarUrl=state.profile.avatarUrl||"";
-  if(ONLINE&&state.avatarFile){const fd=new FormData();fd.append("avatar",state.avatarFile);const up=await api("/v1/me/avatar",{method:"POST",body:fd});avatarUrl=up.avatarUrl||up.url||avatarUrl;}else{avatarUrl=state.avatarPreview||"";}
-  const patch={username,displayName,bio,avatarColor:state.avatarColor,avatarPreset:state.avatarPreset,avatarUrl};
-  if(ONLINE){const result=await api("/v1/me/profile",{method:"PATCH",body:JSON.stringify(patch)});state.profile={...(result.user||result.profile||state.profile),...patch,demo:false};}
-  else{state.profile={...state.profile,...patch,demo:true};localStorage.setItem(PROFILE_KEY,JSON.stringify(state.profile));}
-  closeDialog("profile-dialog");renderAccount();notify("Perfil atualizado.");
+  if(ONLINE){
+   if(state.avatarChanged){
+    if(state.avatarPreset){await api("/api/profile/avatar",{method:"POST",body:JSON.stringify({avatar:""})});avatarUrl="";}
+    else if(state.avatarPreview){avatarUrl=await imageAsWebp(state.avatarPreview);await api("/api/profile/avatar",{method:"POST",body:JSON.stringify({avatar:avatarUrl})});}
+   }
+   const result=await api("/api/profile/update",{method:"POST",body:JSON.stringify({username,display_name:displayName,bio,avatar_preset:state.avatarPreset})});
+   state.profile={...normalizeUser(result.user),avatarUrl:avatarUrl||normalizeUser(result.user).avatarUrl,demo:false};
+  }else{
+   avatarUrl=state.avatarPreview||"";
+   state.profile={...state.profile,username,displayName,bio,avatarColor:state.avatarColor,avatarPreset:state.avatarPreset,avatarUrl,demo:true};
+   localStorage.setItem(PROFILE_KEY,JSON.stringify(state.profile));
+  }
+  state.avatarChanged=false;closeDialog("profile-dialog");renderAccount();notify("Perfil atualizado.");
  }catch(err){notify(err.message||"Não foi possível salvar o perfil.",true);}
  finally{button.disabled=false;}
 }
+
 function switchProfileTab(name){
  $$(".profile-tab").forEach(b=>b.classList.toggle("active",b.dataset.profileTab===name));
  ["about","games","favorites"].forEach(k=>$("#profile-tab-"+k).hidden=k!==name);
