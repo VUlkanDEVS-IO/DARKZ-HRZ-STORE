@@ -100,6 +100,8 @@ function openGame(id){
  $("#game-detail-art").innerHTML=artMarkup(g);$("#game-detail-title").textContent=g.title;$("#game-detail-creator").textContent=(g.creator||"Criado no Studio")+" · "+g.category;$("#game-detail-description").textContent=g.description;$("#game-detail-status").textContent=g.status;
  $("#game-detail-tags").innerHTML=(g.tags||g.filters||[]).map(t=>"<span>"+escapeHTML(t)+"</span>").join("");
  $("#game-favorite").textContent=favorites().includes(id)?"★ Favoritado":"☆ Favoritar";
+ const launch=$("#game-coming-soon");
+ if(launch){const playable=id==="darkdoors";launch.disabled=!playable;launch.textContent=playable?"Jogar DARKDOORS 001":"Em breve";launch.dataset.launch=playable?"darkdoors":"";}
  showDialog($("#game-dialog"));
 }
 function renderProfile(){
@@ -323,6 +325,7 @@ function init(){
  $("#catalog-search")?.addEventListener("input",renderCatalog);
  $("#catalog-filters")?.addEventListener("click",e=>{const b=e.target.closest("[data-filter]");if(!b)return;state.filter=b.dataset.filter;$$("[data-filter]").forEach(x=>x.classList.toggle("selected",x===b));renderCatalog();});
  $("#game-favorite")?.addEventListener("click",()=>{if(!state.selectedGame)return;const key=state.selectedGame.slug||state.selectedGame.id;const list=favorites();const next=list.includes(key)?list.filter(x=>x!==key):list.concat(key);state.remoteFavorites=null;saveFavorites(next);$("#game-favorite").textContent=next.includes(key)?"★ Favoritado":"☆ Favoritar";renderProfileCollections();});
+ $("#game-coming-soon")?.addEventListener("click",()=>{if($("#game-coming-soon").dataset.launch==="darkdoors")window.location.href="./darkdoors/index.html";});
  $("#game-create-similar")?.addEventListener("click",()=>{closeDialog("game-dialog");setView("creators");});
 
  // Perfil
