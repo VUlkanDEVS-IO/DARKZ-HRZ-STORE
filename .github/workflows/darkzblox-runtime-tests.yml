@@ -21,5 +21,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: npm install --no-save luau-web@1.5.1
+        working-directory: darkzblox
       - run: node --test tests/studio-runtime.test.mjs
         working-directory: darkzblox
