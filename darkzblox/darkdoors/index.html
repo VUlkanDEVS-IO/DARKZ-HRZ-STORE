@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#090a0d"><meta name="description" content="DARKDOORS — protótipo jogável de terror em primeira pessoa.">
+<meta name="theme-color" content="#090a0d"><meta name="description" content="DARKDOORS — protótipo de terror com lobby em terceira pessoa e hotel em primeira pessoa.">
 <title>DARKDOORS 001 — DARKZBLOX</title>
 <link rel="stylesheet" href="./game.css?v=001">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
@@ -11,13 +11,16 @@
 <body>
 <div id="game-root"><canvas id="game"></canvas>
 <div class="grain"></div><div class="vignette"></div>
-<header class="hud-top"><a href="../studio.html" class="back">← STUDIO</a><div class="brand">DARK<span>DOORS</span><small>PROTÓTIPO 001</small></div><div class="room-label">SALA <b id="room-number">LOBBY</b></div></header>
+<header class="hud-top"><div class="topbar-left"><div class="topbar-tools"><button class="topbar-icon" id="menu-toggle" type="button" aria-label="Menu e configurações" title="Menu">☰</button><button class="topbar-icon" id="chat-toggle" type="button" aria-label="Alternar chat" aria-pressed="true" title="Chat">▤</button></div><a href="../studio.html" class="back">← STUDIO</a></div><div class="brand">DARK<span>DOORS</span><small>PROTÓTIPO 001</small></div><div class="room-label">SALA <b id="room-number">LOBBY</b></div></header>
 <div id="crosshair" class="crosshair">+</div>
+<section id="chat-panel" class="chat-panel" aria-label="Chat do lobby"><div class="chat-heading"><span>CHAT</span><small>PRÉVIA LOCAL</small></div><div id="chat-messages" class="chat-messages" aria-live="polite"></div><form id="chat-form" class="chat-form"><span>›</span><input id="chat-input" maxlength="180" autocomplete="off" placeholder="Digite uma mensagem..." aria-label="Mensagem do chat"><button type="submit" aria-label="Enviar mensagem">↵</button></form></section>
+<aside id="lobby-info" class="lobby-info"><b>HOTEL DARKDOORS</b><span>LOBBY DE ESPERA</span><small>Explore o ambiente e entre no elevador para iniciar.</small><div><i></i> PROTÓTIPO 001 · 1 JOGADOR</div></aside>
+<section id="menu-panel" class="menu-panel" aria-label="Menu do jogo"><div class="menu-card"><div class="menu-kicker">DARKZBLOX</div><h2>MENU</h2><p>Configurações rápidas do protótipo.</p><div class="menu-setting"><span>Câmera do lobby</span><b>TERCEIRA PESSOA</b></div><div class="menu-setting"><span>Controle de câmera</span><b>ARRASTAR / SCROLL</b></div><button id="menu-resume" class="menu-action primary">CONTINUAR</button><button id="menu-restart" class="menu-secondary">REINICIAR LOBBY</button></div></section>
 <div id="prompt" class="prompt"></div>
 <div id="objective" class="objective">Explore o lobby.</div>
 <div id="toast" class="toast"></div>
 <div id="start-screen" class="screen">
- <div class="screen-panel"><div class="eyebrow">DARKZBLOX ORIGINAL EXPERIENCE</div><h1>DARK<span>DOORS</span></h1><p>O hotel está esperando por você.</p><div class="start-meta"><span>1 JOGADOR</span><i></i><span>PRIMEIRA PESSOA</span><i></i><span>10 SALAS</span></div><button id="start" class="primary">ENTRAR NO LOBBY <b>→</b></button><small>WASD mover · Mouse olhar · E interagir · Shift correr</small></div>
+ <div class="screen-panel"><div class="eyebrow">DARKZBLOX ORIGINAL EXPERIENCE</div><h1>DARK<span>DOORS</span></h1><p>O hotel está esperando por você.</p><div class="start-meta"><span>1 JOGADOR</span><i></i><span>LOBBY 3ª PESSOA</span><i></i><span>10 SALAS</span></div><button id="start" class="primary">ENTRAR NO LOBBY <b>→</b></button><small>WASD mover · Arraste para orbitar · Scroll zoom · E interagir</small></div>
 </div>
 <div id="death-screen" class="screen hidden"><div class="screen-panel death"><div class="eyebrow">VOCÊ FOI ENCONTRADO</div><h2>FIM DE JOGO</h2><p id="death-reason">O corredor ficou em silêncio.</p><button id="retry" class="primary">TENTAR NOVAMENTE ↻</button><a href="../studio.html" class="back-link">VOLTAR AO STUDIO</a></div></div>
 <div id="win-screen" class="screen hidden"><div class="screen-panel"><div class="eyebrow">CAPÍTULO CONCLUÍDO</div><h2>VOCÊ SOBREVIVEU</h2><p>Você atravessou as dez primeiras salas.</p><button id="again" class="primary">JOGAR NOVAMENTE ↻</button></div></div>
