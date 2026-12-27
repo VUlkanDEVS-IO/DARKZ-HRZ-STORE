@@ -42,17 +42,18 @@ function makeLobby(){
   cyl(.25,.32,.38,M.wood,x,.19,-1.25);
   for(let i=0;i<5;i++){const leaf=new THREE.Mesh(new THREE.ConeGeometry(.16,.85,7),mat(0x45634c));leaf.position.set(Math.cos(i*1.256)*.17,.45,Math.sin(i*1.256)*.17);leaf.rotation.z=(i-2)*.18;leaves.add(leaf)}
  }
- box(2.42,1.52,.09,M.brass,-2.55,2.35,3.79);
+ box(2.25,1.35,.12,M.dark,-2.55,2.35,3.79);
+ box(2.42,.07,.08,M.brass,-2.55,3.11,3.69);box(2.42,.07,.08,M.brass,-2.55,1.59,3.69);box(.07,1.52,.08,M.brass,-3.72,2.35,3.69);box(.07,1.52,.08,M.brass,-1.38,2.35,3.69);
  const sign=document.createElement("canvas");sign.width=512;sign.height=300;
  const ctx=sign.getContext("2d");ctx.fillStyle="#15191f";ctx.fillRect(0,0,512,300);ctx.strokeStyle="#c8a66a";ctx.lineWidth=7;ctx.strokeRect(13,13,486,274);
  ctx.fillStyle="#e9dfcc";ctx.textAlign="center";ctx.font="bold 46px Arial";ctx.fillText("DARKDOORS",256,88);
  ctx.fillStyle="#c8a66a";ctx.font="bold 23px Arial";ctx.fillText("HOTEL • LOBBY",256,137);
  ctx.fillStyle="#b9c0ca";ctx.font="20px Arial";ctx.fillText("Aguarde o elevador para iniciar",256,194);ctx.fillText("Protótipo 001 · 10 salas",256,232);
- const signMesh=new THREE.Mesh(new THREE.PlaneGeometry(2.08,1.18),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sign)}));signMesh.position.set(-2.55,2.35,3.72);scene.add(signMesh);
+ const signMesh=new THREE.Mesh(new THREE.PlaneGeometry(2.08,1.18),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sign)}));signMesh.position.set(-2.55,2.35,3.715);scene.add(signMesh);
  box(.75,.18,.1,M.brass,0,3.35,-3.42);point(0,3.05,-3.35,0xffd18b,.5,5);
  player.pos.set(0,1.68,2.5);yaw=0;pitch=.2;orbitDistance=6.2;lobbyAvatar=makeLobbyAvatar();
  camera.position.set(0,4.2,8.4);camera.lookAt(0,1.2,2.5);
- $("#room-number").textContent="LOBBY";$("#objective").textContent="Explore o lobby. Aproxime-se do elevador e pressione E.";
+ $("#room-number").textContent="LOBBY";$("#objective").textContent="Explore o lobby. Aproxime-se do elevador e pressione E.";$("#camera-mode-label").textContent="TERCEIRA PESSOA";$("#chat-toggle").hidden=false;
  mode="lobby";document.body.classList.add("lobby-mode");$("#lobby-info")?.classList.remove("hidden");
  $("#chat-panel")?.classList.add("chat-open");appendChatMessage("SISTEMA","Bem-vindo ao lobby do DARKDOORS. Use / para conversar.","system");
 }
@@ -66,7 +67,7 @@ function makeLobbyAvatar(){
  group.position.set(player.pos.x,0,player.pos.z);return group;
 }
 function makeTableLobby(){box(2,.15,1.2,M.wood2,-2,.8,1.2);for(let x of [-2.8,-1.2])for(let z of [.8,1.6])box(.1,.8,.1,M.wood,x,.4,z)}
-function startHotel(){resetScene();document.body.classList.remove("lobby-mode");$("#lobby-info")?.classList.add("hidden");$("#chat-panel")?.classList.remove("chat-open");makeHotel();startAmbient();player.pos.set(0,1.68,5.5);camera.position.copy(player.pos);yaw=0;pitch=0;room=0;health=100;$("#health").textContent=health;$("#room-number").textContent="01";$("#objective").textContent="Encontre a porta 01.";mode="playing";showToast("O elevador se fechou. Encontre a primeira porta.");}
+function startHotel(){resetScene();document.body.classList.remove("lobby-mode");$("#lobby-info")?.classList.add("hidden");$("#chat-panel")?.classList.remove("chat-open");$("#chat-toggle").hidden=true;$("#camera-mode-label").textContent="PRIMEIRA PESSOA";makeHotel();startAmbient();player.pos.set(0,1.68,5.5);camera.position.copy(player.pos);yaw=0;pitch=0;room=0;health=100;$("#health").textContent=health;$("#room-number").textContent="01";$("#objective").textContent="Encontre a porta 01.";mode="playing";showToast("O elevador se fechou. Encontre a primeira porta.");}
 function showToast(s){const el=$("#toast");el.textContent=s;el.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),2600)}
 function nearest(){near=null;let best=2.35;for(const d of doorMeshes){if(d.room<=room)continue;const dist=Math.hypot(player.pos.x,player.pos.z-d.z);if(dist<best){best=dist;near={type:"door",obj:d,dist}}}for(const w of wardrobes){const dist=Math.hypot(player.pos.x-w.x,player.pos.z-w.z);if(dist<1.7){near={type:"wardrobe",obj:w,dist};best=dist}}if(mode==="lobby"&&Math.hypot(player.pos.x,player.pos.z+3.55)<2.4)near={type:"elevator",dist:0};const p=$("#prompt");if(near){p.classList.add("show");p.innerHTML=near.type==="door"?"<b>E</b> ABRIR PORTA "+String(near.obj.room).padStart(2,"0"):near.type==="wardrobe"?"<b>E</b> "+(hideSpot?"SAIR DO ESCONDERIJO":"ESCONDER-SE"):"<b>E</b> ENTRAR NO HOTEL"}else p.classList.remove("show")}
 function interact(){if(!near)return;if(near.type==="elevator"){startHotel();return}if(near.type==="wardrobe"){const w=near.obj;if(!hideSpot){hideSpot=true;w.open=true;w.left.userData.target=-1.12;w.right.userData.target=1.12;hideTimer=0;player.pos.set(w.x,1.68,w.z+.15);camera.position.set(w.x,1.55,w.z+.05);playSfx("creak");showToast("Você entrou no armário. Não faça barulho.");}else{hideSpot=false;w.open=false;w.left.userData.target=0;w.right.userData.target=0;player.pos.set(w.x,1.68,w.z+1.4);playSfx("creak");showToast("Você saiu do esconderijo.");}return}const d=near.obj;if(!d.open){d.open=true;d.target=-Math.PI*.49;room=d.room;$("#room-number").textContent=String(room).padStart(2,"0");$("#objective").textContent=room===10?"A última porta está próxima.":"Encontre a porta "+String(room+1).padStart(2,"0")+".";showToast("PORTA "+String(room).padStart(2,"0"));playSfx("door");if(room===5)triggerEntity();if(room===10){setTimeout(()=>{$("#win-screen").classList.remove("hidden");mode="win";document.exitPointerLock?.()},1800)}}}
@@ -84,9 +85,9 @@ canvas.addEventListener("wheel",e=>{if(mode!=="lobby")return;e.preventDefault();
 document.addEventListener("pointerlockchange",()=>{locked=document.pointerLockElement===canvas});
 document.addEventListener("mousemove",e=>{if(!locked)return;yaw-=e.movementX*.0022;pitch=Math.max(-1.35,Math.min(1.35,pitch-e.movementY*.0022))});
 document.addEventListener("keydown",e=>{
+ if(e.key==="Escape"){if($("#chat-panel")?.classList.contains("chat-open")){toggleChat(false);return}if($("#menu-panel")?.classList.contains("menu-open")){toggleMenu(false);return}if(locked)document.exitPointerLock?.()}
  if(e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement)return;
  if(e.key==="/"&&!e.repeat){e.preventDefault();toggleChat(true);return}
- if(e.key==="Escape"){if($("#chat-panel")?.classList.contains("chat-open")){toggleChat(false);return}if($("#menu-panel")?.classList.contains("menu-open")){toggleMenu(false);return}if(locked)document.exitPointerLock?.()}
  keys[e.code]=true;if(e.code==="KeyE"&&!e.repeat)interact();
 });
 document.addEventListener("keyup",e=>keys[e.code]=false);
