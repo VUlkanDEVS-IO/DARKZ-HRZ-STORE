@@ -63,8 +63,8 @@ function makeLobby(){
  point(-2.8,3,1.2,0xffd39a,1.1,11);point(2.8,3,-1.5,0x9bb8e8,.65,10);
  box(5.8,.08,3.4,M.rug,0,-.005,1.05);
  for(const x of [-3.15,3.15]){
-  const planter=new THREE.Group();planter.position.set(x,.38,-1.25);scene.add(planter);
-  cyl(.25,.32,.38,M.wood,x,.19,-1.25,planter);
+  const planter=new THREE.Group();planter.position.set(x,0,-1.25);scene.add(planter);
+  cyl(.25,.32,.38,M.wood,0,.19,0,planter);
   for(let i=0;i<5;i++){const leaf=new THREE.Mesh(new THREE.ConeGeometry(.16,.85,7),mat(0x45634c));leaf.position.set(Math.cos(i*1.256)*.17,.45,Math.sin(i*1.256)*.17);leaf.rotation.z=(i-2)*.18;planter.add(leaf)}
  }
  box(2.25,1.35,.12,M.dark,-2.55,2.35,3.79);
