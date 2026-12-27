@@ -1,0 +1,146 @@
+{
+  "schemaVersion": 1,
+  "collection": "DARKZBLOX_VINTAGE_HOTEL_LOBBY_001",
+  "runtimeFormat": "glTF",
+  "licensePolicy": "Only assets whose source license permits the intended reuse may ship. Poly Haven states its library is CC0.",
+  "license": "CC0",
+  "licenseSource": "https://polyhaven.com/about-contact",
+  "assets": [
+    {
+      "id": "polyhaven-armchair-01",
+      "sourceId": "ArmChair_01",
+      "name": "Arm Chair 01",
+      "author": "Kirill Sannikov",
+      "category": "seating",
+      "polycount": 5626,
+      "dimensionsMm": [
+        848.43,
+        765.76,
+        1065.09
+      ],
+      "sourcePage": "https://polyhaven.com/a/ArmChair_01",
+      "downloadManifest": "https://api.polyhaven.com/files/ArmChair_01",
+      "runtimeQuality": "1k",
+      "plannedUse": "Lobby seating clusters"
+    },
+    {
+      "id": "polyhaven-sofa-01",
+      "sourceId": "Sofa_01",
+      "name": "Sofa 01",
+      "author": "Kirill Sannikov",
+      "category": "seating",
+      "polycount": 4101,
+      "dimensionsMm": [
+        1571.47,
+        658.01,
+        796.52
+      ],
+      "sourcePage": "https://polyhaven.com/a/Sofa_01",
+      "downloadManifest": "https://api.polyhaven.com/files/Sofa_01",
+      "runtimeQuality": "1k",
+      "plannedUse": "Main waiting lounge"
+    },
+    {
+      "id": "polyhaven-chandelier-01",
+      "sourceId": "Chandelier_01",
+      "name": "Chandelier 01",
+      "author": "Kirill Sannikov",
+      "category": "lighting",
+      "polycount": 26860,
+      "dimensionsMm": [
+        746.46,
+        815.55,
+        798.27
+      ],
+      "sourcePage": "https://polyhaven.com/a/Chandelier_01",
+      "downloadManifest": "https://api.polyhaven.com/files/Chandelier_01",
+      "runtimeQuality": "1k",
+      "plannedUse": "Central lobby ceiling fixture"
+    },
+    {
+      "id": "polyhaven-console-01",
+      "sourceId": "ClassicConsole_01",
+      "name": "Classic Console 01",
+      "author": "Kirill Sannikov",
+      "category": "furniture",
+      "polycount": 7566,
+      "dimensionsMm": [
+        1543.02,
+        589.28,
+        949.07
+      ],
+      "sourcePage": "https://polyhaven.com/a/ClassicConsole_01",
+      "downloadManifest": "https://api.polyhaven.com/files/ClassicConsole_01",
+      "runtimeQuality": "1k",
+      "plannedUse": "Reception and wall dressing"
+    },
+    {
+      "id": "polyhaven-gothic-cabinet-01",
+      "sourceId": "GothicCabinet_01",
+      "name": "Gothic Cabinet 01",
+      "author": "Kirill Sannikov",
+      "category": "storage",
+      "polycount": 12170,
+      "dimensionsMm": [
+        1719.14,
+        1128.67,
+        2360.9
+      ],
+      "sourcePage": "https://polyhaven.com/a/GothicCabinet_01",
+      "downloadManifest": "https://api.polyhaven.com/files/GothicCabinet_01",
+      "runtimeQuality": "1k",
+      "plannedUse": "Lobby side alcove"
+    },
+    {
+      "id": "polyhaven-wooden-table-02",
+      "sourceId": "WoodenTable_02",
+      "name": "Wooden Table 02",
+      "author": "Fran Calvente",
+      "category": "furniture",
+      "polycount": 1514,
+      "dimensionsMm": [
+        300.68,
+        300.68,
+        417.66
+      ],
+      "sourcePage": "https://polyhaven.com/a/WoodenTable_02",
+      "downloadManifest": "https://api.polyhaven.com/files/WoodenTable_02",
+      "runtimeQuality": "1k",
+      "plannedUse": "Side tables and prop dressing"
+    },
+    {
+      "id": "polyhaven-shelf-01",
+      "sourceId": "Shelf_01",
+      "name": "Shelf 01",
+      "author": "Gabriel Radić",
+      "category": "storage",
+      "polycount": 182,
+      "dimensionsMm": [
+        1003.44,
+        256.98,
+        2080.31
+      ],
+      "sourcePage": "https://polyhaven.com/a/Shelf_01",
+      "downloadManifest": "https://api.polyhaven.com/files/Shelf_01",
+      "runtimeQuality": "1k",
+      "plannedUse": "Bookshelf dressing"
+    },
+    {
+      "id": "polyhaven-lantern-chandelier-01",
+      "sourceId": "lantern_chandelier_01",
+      "name": "Lantern Chandelier 01",
+      "author": "Kirill Sannikov",
+      "category": "lighting",
+      "polycount": 5971,
+      "dimensionsMm": [
+        579.17,
+        574.64,
+        877.59
+      ],
+      "sourcePage": "https://polyhaven.com/a/lantern_chandelier_01",
+      "downloadManifest": "https://api.polyhaven.com/files/lantern_chandelier_01",
+      "runtimeQuality": "1k",
+      "plannedUse": "Secondary warm lighting"
+    }
+  ]
+}
