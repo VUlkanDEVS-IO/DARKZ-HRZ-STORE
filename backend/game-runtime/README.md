@@ -27,7 +27,7 @@ The Worker bundles `luau-web@1.5.1`; it is not loaded from the browser or a CDN 
 - `DARKZ.GetWorldState(key)` and `DARKZ.SetWorldState(key, value)`
 - `DARKZ.GetServerTime()`
 
-No D1, R2, network fetch, filesystem, or environment bindings are exposed to Luau scripts. The Luau VM is re-created after Durable Object hibernation and server scripts are re-run; persistent game values must use `SetWorldState`.
+No D1, object-storage credentials, network fetch, filesystem, or environment bindings are exposed to Luau scripts. The Luau VM is re-created after Durable Object hibernation and server scripts are re-run; persistent game values must use `SetWorldState`.
 
 ## Important runtime limits
 
@@ -57,4 +57,4 @@ The Worker is intentionally a separate service so the existing DARK LOGIN/auth A
 
 The Worker is deployed and its health endpoint responds at `https://darkz-game-runtime.enzolas140.workers.dev/health`. `workers.dev` is enabled, the D1 binding is connected, and the SQLite Durable Object namespace `DarkzGameRoom` has been created. The frontend branch now includes `GAME_API_BASE_URL` and a ticket-based WebSocket client SDK.
 
-**Current launch blocker:** the existing DARKZ catalog has no playable project package because R2 is not enabled on the Cloudflare account. The Worker intentionally rejects experiences without a published `.DZXP` package (`package_key`). R2 must be enabled in the Cloudflare Dashboard, then the `darkzblox-games` bucket must be created and bound as `GAMES_BUCKET` to the existing `darkz-hrz-store-auth` Worker before a real published game can join a room. The R2 enablement API currently returns Cloudflare error 10042 and explicitly requires the Dashboard.
+**Current launch blocker:** the existing DARKZ catalog has no playable creator project package. Binary package storage is being moved to Backblaze B2 so it does not depend on enabling Cloudflare R2 in the Dashboard. The existing DARK LOGIN Worker must receive the B2 bucket settings and encrypted key secrets described in `darkzblox/backend/BACKBLAZE-B2.md`; until those secrets are configured and a real `.DZXP` is uploaded and verified, projects must remain non-playable. The game runtime continues to use the existing D1 `package_key` metadata and does not need B2 credentials.
