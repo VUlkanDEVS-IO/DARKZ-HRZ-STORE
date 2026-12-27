@@ -1,32 +1,41 @@
 # DARKDOORS — Protótipo 001
 
-Protótipo original de terror em primeira pessoa para DARKZBLOX Studio.
+Experiência original de terror para DARKZBLOX Studio. O lobby usa câmera orbital em terceira pessoa; ao entrar no hotel, a câmera muda para primeira pessoa para a exploração e a sequência de terror.
 
 ## Como testar
-1. Abra o DARKZ Studio.
-2. Clique em **DARKDOORS 001** na barra superior.
-3. Clique em **Entrar no lobby**.
-4. Use WASD + mouse, E para interagir e Shift para correr.
-5. No celular, use os controles na tela.
+1. Abra a página DARKDOORS 001 no DARKZBLOX.
+2. Clique em **Entrar no lobby**.
+3. No lobby, mova com **WASD**; arraste o mouse/toque no cenário para orbitar a câmera e use a roda do mouse para aproximar/afastar.
+4. Pressione **/** ou clique no botão de chat para abrir o campo de mensagem.
+5. Aproxime-se do elevador e pressione **E** para iniciar o hotel.
+6. No hotel, clique no cenário para capturar o mouse; use WASD, mouse, E e Shift.
 
-## Conteúdo
-- Lobby 3D com elevador.
+## Lobby e HUD
+- Câmera orbital em terceira pessoa, com distância ajustável e limites de inclinação.
+- Avatar 3D visível e movimento relativo à orientação da câmera.
+- Topbar translúcida com menu/configurações rápidas e alternância de chat.
+- Chat flutuante com envio de mensagens na prévia local.
+- Área de espera decorada, iluminação ambiente, assentos, plantas e painel de boas-vindas.
+- No lobby, o cursor permanece livre; o pointer lock só é solicitado ao entrar na experiência em primeira pessoa.
+
+## Chat: limitação atual
+O chat implementado nesta versão é **local ao navegador**: permite digitar e visualizar mensagens na interface, mas ainda não transmite mensagens a outros jogadores. O protótipo continua single-player e não está conectado ao serviço de salas multiplayer do DARKZ Game Runtime. Não são exibidas mensagens falsas de outros jogadores.
+
+## Hotel e perseguição
 - Hotel procedural de dez portas, com molduras, rodapés, quadros, arandelas, lustres, mesas e armários detalhados.
 - Portas e portas de armário com animação suave de dobradiça.
 - Áudio procedural local via Web Audio: ambiência grave, rangidos, passos, aviso, corrida, batimentos e impacto.
-- Perseguição com entidade 3D articulada, aproximação acelerada, animação de corrida, áudio de alerta e janela para esconder-se.
+- Perseguição com entidade 3D articulada, aproximação acelerada, animação de corrida e janela para esconder-se.
 - Condição de vitória ao alcançar a porta 10.
-- Teclado/mouse e controles básicos de toque.
 
 ## Controles
-- WASD: mover.
-- Mouse: olhar.
-- E: interagir / entrar ou sair do armário.
-- Shift: correr.
-- Esc: liberar o mouse.
+- Lobby: WASD mover; arrastar mouse/toque orbita; scroll ajusta distância; E entra no elevador.
+- Menu: botão superior esquerdo; Esc fecha menu/chat.
+- Chat: botão superior esquerdo ou /; Enter envia.
+- Hotel: WASD mover; mouse olhar; E interagir; Shift correr; Esc libera o mouse.
+- Celular: controles de movimento e interação na tela; arraste no cenário para orbitar no lobby.
 
-## Limitações
-- Single-player local; ainda não conectado às salas multiplayer do DARKZ Game Runtime.
-- Sem salvamento persistente.
-- Geometria e áudio são gerados em tempo real; não há assets externos de DOORS.
-- Requer WebGL, acesso ao CDN do Three.js e suporte a Web Audio.
+## Requisitos e limitações
+- WebGL, acesso ao CDN do Three.js e suporte a Web Audio.
+- Geometria e áudio são gerados em tempo real; sem assets externos de DOORS.
+- Single-player local; sem salvamento persistente ou chat multiplayer.
