@@ -133,48 +133,97 @@ function openAuth(mode){state.mode=mode||"login";renderAuth();const gate=$("#log
 function renderAuth(){
  const signup=state.mode==="signup";
  $("#auth-title").textContent=signup?"Criar conta DARKZBLOX":"Entrar no DARKZBLOX";
- $("#auth-intro").textContent=ONLINE?(signup?"Crie sua conta DARKZ para acessar seu perfil em todos os dispositivos.":"Entre na sua conta DARKZBLOX."):(signup?"Crie seu usuário e senha para salvar o perfil neste navegador.":"Entre com o usuário e senha salvos neste navegador.");
- $("#auth-mode-switch").hidden=false;$$(".mode-option").forEach(b=>b.classList.toggle("active",b.dataset.authMode===state.mode));
- $("#demo-auth-note").hidden=ONLINE;$("#demo-auth-note").innerHTML=ONLINE?"<strong>Conta DARKZ</strong><span>Autenticação conectada ao serviço DARKZ.</span>":"<strong>Login local</strong><span>O usuário, a senha em hash, o avatar e o perfil ficam neste navegador. Não é uma conta na nuvem.</span>";
- $("#auth-username-field").hidden=ONLINE&&!signup;$("#auth-display-field").hidden=!signup;$("#auth-email-field").hidden=!ONLINE;
- $("#auth-password-field").hidden=false;$("#auth-password").disabled=false;$("#auth-password").required=true;$("#auth-password").autocomplete=signup?"new-password":"current-password";
- $("#auth-username").required=!ONLINE||signup;$("#auth-username").placeholder=signup?"Escolha um nome de usuário":"Seu nome de usuário";$("#auth-username-field span").textContent=signup?"Nome de usuário":"Usuário";
- $("#auth-display-name").required=false;$("#auth-email").required=ONLINE;
- $("#auth-submit").textContent=ONLINE?(signup?"Criar conta DARKZ":"Entrar"):(signup?"Criar conta":"Entrar");
- $("#auth-legal").textContent=ONLINE?"A autenticação é processada pela API DARKZ via HTTPS.":"A senha é armazenada somente como hash local neste navegador. Recuperação em outro dispositivo exige o backend DARK LOGIN.";
+ $("#auth-intro").textContent=ONLINE
+  ?(signup?"Crie seu usuário DARKZ para acessar seu perfil em todos os dispositivos.":"Entre com seu usuário e senha DARKZBLOX.")
+  :(signup?"Crie seu usuário e senha para salvar o perfil neste navegador.":"Entre com os dados salvos neste navegador.");
+ $("#auth-mode-switch").hidden=false;
+ $$(".mode-option").forEach(b=>b.classList.toggle("active",b.dataset.authMode===state.mode));
+ $("#demo-auth-note").hidden=ONLINE;
+ $("#demo-auth-note").innerHTML=ONLINE
+  ?"<strong>DARK LOGIN</strong><span>Conta própria com perfil e dados persistentes no servidor DARKZ.</span>"
+  :"<strong>Login local</strong><span>Este modo salva os dados neste navegador; não é uma conta na nuvem.</span>";
+ $("#auth-username-field").hidden=false;
+ $("#auth-display-field").hidden=!signup;
+ $("#auth-email-field").hidden=true;
+ $("#auth-password-field").hidden=false;
+ $("#auth-password").disabled=false;
+ $("#auth-password").required=true;
+ $("#auth-password").autocomplete=signup?"new-password":"current-password";
+ $("#auth-username").required=true;
+ $("#auth-username").placeholder=signup?"Escolha um nome de usuário":"Seu nome de usuário";
+ $("#auth-username-field span").textContent="Usuário";
+ $("#auth-display-name").required=false;
+ $("#auth-email").required=false;
+ $("#auth-submit").textContent=signup?"Criar conta":"Entrar";
+ $("#auth-legal").textContent=ONLINE
+  ?"DARK LOGIN valida sua senha no servidor e mantém sessões revogáveis."
+  :"A senha local é armazenada como hash neste navegador. Recuperação entre dispositivos exige o servidor DARK LOGIN.";
  $("#auth-password").value="";
 }
+
 async function submitAuth(e){
- e.preventDefault();const username=$("#auth-username").value.trim(),displayName=$("#auth-display-name").value.trim()||username,password=$("#auth-password").value;
- if((!ONLINE||state.mode==="signup")&&!/^[A-Za-z0-9_]{3,20}$/.test(username)){notify("Use de 3 a 20 caracteres: letras, números ou _.",true);return;}
+ e.preventDefault();
+ const username=$("#auth-username").value.trim();
+ const displayName=$("#auth-display-name").value.trim()||username;
+ const password=$("#auth-password").value;
+ if((!ONLINE||state.mode==="signup")&&!/^[A-Za-z0-9_]{3,20}$/.test(username)){
+  notify("Use de 3 a 20 caracteres: letras, números ou _.",true);return;
+ }
  if(password.length<10){notify("A senha precisa ter pelo menos 10 caracteres.",true);return;}
  const button=$("#auth-submit");button.disabled=true;button.textContent="Aguarde...";
  try{
   if(ONLINE){
-   const signup=state.mode==="signup",result=await api(signup?"/v1/auth/register":"/v1/auth/login",{method:"POST",body:JSON.stringify(signup?{email:$("#auth-email").value.trim(),username,displayName,password}:{email:$("#auth-email").value.trim(),password})});
-   const token=result.accessToken||result.session?.accessToken,user=result.user||result.profile;if(!token||!user)throw new Error("A API deve retornar accessToken e user.");sessionStorage.setItem(TOKEN_KEY,token);state.profile={...user,demo:false};
+   const signup=state.mode==="signup";
+   const result=await api(signup?"/api/auth/register":"/api/auth/login",{method:"POST",body:JSON.stringify({username,password})});
+   if(!result.token||!result.user)throw new Error("DARK LOGIN não retornou token e usuário.");
+   sessionStorage.setItem(TOKEN_KEY,result.token);
+   state.profile=normalizeUser(result.user);
+   if(signup){
+    const profile=await api("/api/profile/update",{method:"POST",body:JSON.stringify({username,display_name:displayName,bio:"",avatar_preset:"shadow"})});
+    state.profile=normalizeUser(profile.user);
+   }
+   await loadServerCollections();
   }else if(state.mode==="signup"){
-   const old=demoProfile();if(old&&old.username.toLowerCase()===username.toLowerCase())throw new Error("Esse usuário já existe neste navegador. Entre ou escolha outro nome.");
-   state.profile={id:"local-"+(crypto.randomUUID?crypto.randomUUID():Date.now()),username,displayName,bio:"",avatarColor:"#393B3D",avatarPreset:"shadow",avatarUrl:"",demo:true,passwordHash:await passwordHash(password)};
+   const old=demoProfile();
+   if(old&&old.username.toLowerCase()===username.toLowerCase())throw new Error("Esse usuário já existe neste navegador. Entre ou escolha outro nome.");
+   state.profile={id:"local-"+(crypto.randomUUID?crypto.randomUUID():Date.now()),username,displayName,bio:"",
+    avatarColor:"#393B3D",avatarPreset:"shadow",avatarUrl:"",demo:true,passwordHash:await passwordHash(password)};
    saveDemo(state.profile);
   }else{
-   const saved=demoProfile();if(!saved||saved.username.toLowerCase()!==username.toLowerCase())throw new Error("Usuário local não encontrado. Crie uma conta primeiro.");
-   if(!saved.passwordHash)throw new Error("Esta conta local antiga não tem credencial configurada. Crie outra conta local.");const stored=saved.passwordHash.split("$"),computed=await passwordHash(password,stored[0]);if(computed!==saved.passwordHash)throw new Error("Usuário ou senha incorretos.");
+   const saved=demoProfile();
+   if(!saved||saved.username.toLowerCase()!==username.toLowerCase())throw new Error("Usuário local não encontrado. Crie uma conta primeiro.");
+   if(!saved.passwordHash)throw new Error("Esta conta local antiga não tem credencial configurada. Crie outra conta local.");
+   const stored=saved.passwordHash.split("$"),computed=await passwordHash(password,stored[0]);
+   if(computed!==saved.passwordHash)throw new Error("Usuário ou senha incorretos.");
    state.profile={...saved,demo:true};sessionStorage.setItem(SESSION_KEY,"1");
   }
-  closeDialog("auth-dialog");$("#login-worlds").hidden=true;$("#auth-dialog").classList.remove("login-required");renderAccount();setView("home");notify(ONLINE?"Conta DARKZ conectada.":"Login local realizado.");
+  closeDialog("auth-dialog");$("#login-worlds").hidden=true;
+  $("#auth-dialog").classList.remove("login-required");
+  renderAccount();setView("home");
+  notify(ONLINE?"Conta DARK LOGIN conectada.":"Login local realizado.");
  }catch(err){notify(err.message||"Não foi possível entrar.",true);}
  finally{button.disabled=false;renderAuth();}
 }
+
 async function restoreSession(){
- if(ONLINE&&sessionStorage.getItem(TOKEN_KEY)){try{const r=await api("/v1/me");state.profile={...(r.user||r.profile||r),demo:false};}catch(_){sessionStorage.removeItem(TOKEN_KEY);}}
- else if(!ONLINE&&sessionStorage.getItem(SESSION_KEY)==="1")state.profile=demoProfile();
+ if(ONLINE&&sessionStorage.getItem(TOKEN_KEY)){
+  try{
+   const r=await api("/api/auth/me");
+   if(!r.authenticated||!r.user)throw new Error("Sessão inválida.");
+   state.profile=normalizeUser(r.user);
+   await loadServerCollections();
+  }catch(_){sessionStorage.removeItem(TOKEN_KEY);state.profile=null;}
+ }else if(!ONLINE&&sessionStorage.getItem(SESSION_KEY)==="1")state.profile=demoProfile();
  renderAccount();
 }
 async function logout(){
- try{if(ONLINE&&sessionStorage.getItem(TOKEN_KEY))await api("/v1/auth/logout",{method:"POST",body:"{}"});}catch(_){}
- sessionStorage.removeItem(TOKEN_KEY);sessionStorage.removeItem(SESSION_KEY);state.profile=null;renderAccount();$("#login-worlds").hidden=false;setView("home");openAuth("login");notify("Sessão encerrada neste dispositivo.");
+ try{if(ONLINE&&sessionStorage.getItem(TOKEN_KEY))await api("/api/auth/logout",{method:"POST",body:"{}"});}catch(_){}
+ sessionStorage.removeItem(TOKEN_KEY);sessionStorage.removeItem(SESSION_KEY);
+ state.profile=null;state.remoteFavorites=null;state.remoteProjects=null;
+ renderAccount();$("#login-worlds").hidden=false;setView("home");openAuth("login");
+ notify("Sessão encerrada neste dispositivo.");
 }
+
 function editProfile(){
  if(!state.profile){openAuth("signup");return;}
  $("#edit-display-name").value=state.profile.displayName||"";$("#edit-username").value=state.profile.username||"";$("#edit-bio").value=state.profile.bio||"";
