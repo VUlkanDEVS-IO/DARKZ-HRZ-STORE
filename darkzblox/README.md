@@ -61,3 +61,20 @@ O endpoint de package está criado no Worker, mas devolve HTTP 503 porque R2 ain
 - A sessão usa token aleatório; o banco armazena hash do token.
 - CORS do Worker está limitado ao host GitHub Pages da DARKZBLOX.
 - Avatares enviados pela API são convertidos no navegador para WebP e validados no Worker; o limite atual é 64 KB.
+
+
+## DARKZ Studio 3D (MVP)
+
+The creator workspace is available at `/darkzblox/studio.html`. It uses Three.js r188 for the scene viewport and `luau-web` 1.5.1 for local Luau compilation/execution in WebAssembly.
+
+- Scene objects are saved in `Workspace` with transforms and materials.
+- Server scripts are stored under `ServerScriptService`; client scripts under `StarterPlayerScripts`.
+- World requirements currently persist network mode, max players, target device and data persistence settings.
+- The `.dzxp` export is a ZIP containing `project.json`, scene data and Luau files. It is a project package, not a standalone runnable game binary.
+- The in-browser Luau sandbox exposes a basic `print` bridge. It does not yet provide a multiplayer server runtime, Roblox service compatibility, physics replication or native R36S player runtime.
+
+### Game package storage
+
+The Worker package endpoints accept ZIP uploads at `POST /api/studio/projects/:id/package`, retrieve owner packages at `GET /api/studio/projects/:id/package`, and serve published packages at `GET /api/catalog/:slug/package`.
+
+For binary storage, activate Cloudflare R2 in the account dashboard, create a bucket named `darkzblox-games`, and bind it to the Worker as `GAMES_BUCKET` (R2 bucket binding). The existing D1 binding remains `DB`. Until R2 is activated and the binding is attached, package uploads return HTTP 503 and publication remains blocked. R2 activation is an account-level dashboard step and may require completing Cloudflare's checkout flow.
