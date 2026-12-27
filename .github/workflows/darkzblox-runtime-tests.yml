@@ -1,0 +1,24 @@
+name: DARKZ Studio runtime tests
+
+on:
+  push:
+    paths:
+      - "darkzblox/studio-runtime.mjs"
+      - "darkzblox/tests/**"
+      - ".github/workflows/darkzblox-runtime-tests.yml"
+  pull_request:
+    paths:
+      - "darkzblox/studio-runtime.mjs"
+      - "darkzblox/tests/**"
+      - ".github/workflows/darkzblox-runtime-tests.yml"
+
+jobs:
+  runtime-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/studio-runtime.test.mjs
+        working-directory: darkzblox
