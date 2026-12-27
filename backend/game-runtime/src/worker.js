@@ -27,7 +27,7 @@ async function sha256(value) {
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(value)));
   let binary = "";
   for (const byte of digest) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 }
 function randomTicket() {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
@@ -102,7 +102,8 @@ export default {
     const connectRoute = url.pathname.match(/^\/api\/games\/([a-z0-9-]+)\/rooms\/([A-Za-z0-9_-]{1,64})\/connect$/i);
     if (connectRoute && request.method === "GET") {
       if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return json({ error: "WebSocket upgrade obrigatório." }, 426);
-      const origin = request.headers.get("Origin");\n      if (origin && origin !== ORIGIN) return json({ error: "Origem não permitida." }, 403);
+      const origin = request.headers.get("Origin");
+      if (origin && origin !== ORIGIN) return json({ error: "Origem não permitida." }, 403);
       const [, slug, roomId] = connectRoute;
       const ticket = url.searchParams.get("ticket") || "";
       if (!/^[a-f0-9]{64}$/.test(ticket)) return json({ error: "Ticket inválido." }, 401);
