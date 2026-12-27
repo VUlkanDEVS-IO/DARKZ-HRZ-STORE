@@ -55,4 +55,6 @@ npm run build
 
 The Worker is intentionally a separate service so the existing DARK LOGIN/auth API is not replaced. Deploy with `wrangler deploy` after the build and tests pass. The first deployment applies Durable Object migration `v1`. D1 creates `game_session_tickets` lazily on first ticket request; the SQL migration is also included under `migrations/`.
 
-The worker URL is `https://darkz-game-runtime.<account-subdomain>.workers.dev`. Add this URL to the public frontend config as `GAME_API_BASE_URL` only after deployment and smoke tests pass.
+The Worker is deployed and its health endpoint responds at `https://darkz-game-runtime.enzolas140.workers.dev/health`. `workers.dev` is enabled, the D1 binding is connected, and the SQLite Durable Object namespace `DarkzGameRoom` has been created. The frontend branch now includes `GAME_API_BASE_URL` and a ticket-based WebSocket client SDK.
+
+**Current launch blocker:** the existing DARKZ catalog has no playable project package because R2 is not enabled on the Cloudflare account. The Worker intentionally rejects experiences without a published `.DZXP` package (`package_key`). R2 must be enabled in the Cloudflare Dashboard, then the `darkzblox-games` bucket must be created and bound as `GAMES_BUCKET` to the existing `darkz-hrz-store-auth` Worker before a real published game can join a room. The R2 enablement API currently returns Cloudflare error 10042 and explicitly requires the Dashboard.
