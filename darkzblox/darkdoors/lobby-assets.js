@@ -30,7 +30,7 @@ async function loadTemplate(assetId) {
     for (const buffer of document.buffers || []) buffer.uri = resolveIncludedFile(buffer.uri, include);
     for (const image of document.images || []) image.uri = resolveIncludedFile(image.uri, include);
     const resourcePath = new URL(".", entry.url).href;
-    const parsed = await new Promise((resolve, reject) => loader.parse(document, resourcePath, resolve, reject));
+    const parsed = await new Promise((resolve, reject) => loader.parse(JSON.stringify(document), resourcePath, resolve, reject));
     return parsed.scene;
   })();
   templates.set(assetId, task);
