@@ -38,24 +38,6 @@ test('client and server Luau contexts communicate through the bridge', async () 
   runtime.close();
 });
 
-test('client and server Luau contexts communicate through the bridge', async () => {
-  class FakeLuauState {
-    static async createAsync(env) { return new FakeLuauState(env); }
-    constructor(env) { this.env = env; }
-    loadstring() { return async () => {}; }
-  }
-  const runtime = await createStudioRuntime({ LuauState: FakeLuauState, onLog() {} });
-  let response;
-  runtime.serverState.env.DARKZ.OnClientMessage(async (playerId, channel, payload) => {
-    assert.equal(channel, 'ping');
-    await runtime.serverState.env.DARKZ.SendToClient(playerId, 'pong', payload);
-  });
-  runtime.clientState.env.DARKZ.OnServerMessage((channel, payload) => { response = [channel, payload]; });
-  await runtime.clientState.env.DARKZ.SendToServer('ping', 'hello');
-  assert.deepEqual(response, ['pong', 'hello']);
-  runtime.close();
-});
-
 test('studio runtime creates separate Luau states and runs server scripts before client scripts', async () => {
   const created = [];
   const execution = [];
