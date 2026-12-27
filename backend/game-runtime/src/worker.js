@@ -102,7 +102,7 @@ export default {
     const connectRoute = url.pathname.match(/^\/api\/games\/([a-z0-9-]+)\/rooms\/([A-Za-z0-9_-]{1,64})\/connect$/i);
     if (connectRoute && request.method === "GET") {
       if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return json({ error: "WebSocket upgrade obrigatório." }, 426);
-      if (request.headers.get("Origin") !== ORIGIN) return json({ error: "Origem não permitida." }, 403);
+      const origin = request.headers.get("Origin");\n      if (origin && origin !== ORIGIN) return json({ error: "Origem não permitida." }, 403);
       const [, slug, roomId] = connectRoute;
       const ticket = url.searchParams.get("ticket") || "";
       if (!/^[a-f0-9]{64}$/.test(ticket)) return json({ error: "Ticket inválido." }, 401);
@@ -183,13 +183,13 @@ export class DarkzGameRoom extends DurableObject {
       console.error("[DARKZ SERVER LUau] startup failed", error);
       return new Response("Server scripts failed to initialize", { status: 503 });
     }
-    if (this.players.size >= ROOM_LIMITS.maxPlayers) return new Response("Room is full", { status: 409 });
     for (const [socket, player] of this.players) {
       if (player.userId === userId) {
-        try { socket.close(4001, "Reconnected"); } catch {}
         this.players.delete(socket);
+        try { socket.close(4001, "Reconnected"); } catch {}
       }
     }
+    if (this.players.size >= ROOM_LIMITS.maxPlayers) return new Response("Room is full", { status: 409 });
     const pair = new WebSocketPair();
     const client = pair[0], server = pair[1];
     const player = {
@@ -379,5 +379,14 @@ export class DarkzGameRoom extends DurableObject {
     this.players.delete(socket);
     await this.runHandlers(this.leaveHandlers, player.userId, player.username);
     this.broadcast({ type: "player_left", playerId: player.userId, players: this.publicPlayers() });
+    if (this.players.size === 0 && this.serverState) {
+      try { this.serverState.destroy(); } catch {}
+      this.serverState = null;
+      this.runtimePromise = null;
+      this.runtimeLoaded = false;
+      this.clientMessageHandlers = [];
+      this.joinHandlers = [];
+      this.leaveHandlers = [];
+    }
   }
 }
