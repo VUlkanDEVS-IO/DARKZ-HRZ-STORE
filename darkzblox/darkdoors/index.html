@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#090a0d"><meta name="description" content="DARKDOORS — protótipo jogável de terror em primeira pessoa.">
+<title>DARKDOORS 001 — DARKZBLOX</title>
+<link rel="stylesheet" href="./game.css?v=001">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+<script type="module" src="./game.js?v=001"></script>
+</head>
+<body>
+<div id="game-root"><canvas id="game"></canvas>
+<div class="grain"></div><div class="vignette"></div>
+<header class="hud-top"><a href="../studio.html" class="back">← STUDIO</a><div class="brand">DARK<span>DOORS</span><small>PROTÓTIPO 001</small></div><div class="room-label">SALA <b id="room-number">LOBBY</b></div></header>
+<div id="crosshair" class="crosshair">+</div>
+<div id="prompt" class="prompt"></div>
+<div id="objective" class="objective">Explore o lobby.</div>
+<div id="toast" class="toast"></div>
+<div id="start-screen" class="screen">
+ <div class="screen-panel"><div class="eyebrow">DARKZBLOX ORIGINAL EXPERIENCE</div><h1>DARK<span>DOORS</span></h1><p>O hotel está esperando por você.</p><div class="start-meta"><span>1 JOGADOR</span><i></i><span>PRIMEIRA PESSOA</span><i></i><span>10 SALAS</span></div><button id="start" class="primary">ENTRAR NO LOBBY <b>→</b></button><small>WASD mover · Mouse olhar · E interagir · Shift correr</small></div>
+</div>
+<div id="death-screen" class="screen hidden"><div class="screen-panel death"><div class="eyebrow">VOCÊ FOI ENCONTRADO</div><h2>FIM DE JOGO</h2><p id="death-reason">O corredor ficou em silêncio.</p><button id="retry" class="primary">TENTAR NOVAMENTE ↻</button><a href="../studio.html" class="back-link">VOLTAR AO STUDIO</a></div></div>
+<div id="win-screen" class="screen hidden"><div class="screen-panel"><div class="eyebrow">CAPÍTULO CONCLUÍDO</div><h2>VOCÊ SOBREVIVEU</h2><p>Você atravessou as dez primeiras salas.</p><button id="again" class="primary">JOGAR NOVAMENTE ↻</button></div></div>
+<div class="bottom-hud"><div class="health"><span>♥</span><b id="health">100</b></div><div class="inventory" id="inventory"><span class="slot active">1</span><span class="slot">2</span><span class="slot">3</span></div><div class="controls">WASD MOVER <i>·</i> E INTERAGIR <i>·</i> SHIFT CORRER</div></div>
+<div id="mobile-controls" class="mobile-controls"><div class="dpad"><button data-move="forward">▲</button><div><button data-move="left">◀</button><button data-move="back">▼</button><button data-move="right">▶</button></div></div><button id="mobile-interact">E<br><small>USAR</small></button></div>
+</div>
+</body></html>
