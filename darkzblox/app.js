@@ -10,7 +10,7 @@ const USER_GAMES_KEY="darkzblox.user.games.v1";
 const FAV_KEY="darkzblox.favorites.v1";
 const MAX_AVATAR=Number(cfg.MAX_LOCAL_AVATAR_BYTES||716800);
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
-const state={profile:null,mode:"login",avatarFile:null,avatarPreview:"",avatarPreset:"",avatarColor:"#d8d1ff",selectedGame:null,filter:"all",studioStep:0,studioIdea:null,toastTimer:0};
+const state={profile:null,mode:"login",avatarFile:null,avatarPreview:"",avatarPreset:"",avatarColor:"#d8d1ff",selectedGame:null,filter:"all",studioStep:0,studioIdea:null,catalogItems:null,remoteFavorites:null,remoteProjects:null,avatarChanged:false,toastTimer:0};
 const GAMES=[
 {id:"darkdoors",title:"DARKDOORS",creator:"@DarkzStudio",status:"Em desenvolvimento",category:"Terror / Sobrevivência",filters:["Terror"],description:"Abra portas numeradas em um hotel escuro, sobreviva a entidades e esconda-se antes que as luzes pisquem.",tags:["Terror","Sobrevivência","Exploração"],art:"art-doors",mark:"DARKDOORS",sub:"HOTEL SOMBRIO"},
 {id:"zsaken",title:"ZSAKEN",creator:"@ShadowCore",status:"Em desenvolvimento",category:"Sobrevivência / Assimetria",filters:[],description:"Sobreviva a caçadores implacáveis em mapas sombrios usando habilidades, furtividade e trabalho em equipe.",tags:["Sobrevivência","Assimetria","Equipe"],art:"art-zsaken",mark:"ZSAKEN",sub:"CAÇADA SOMBRIA"},
@@ -24,7 +24,7 @@ function demoProfile(){return parse(localStorage.getItem(PROFILE_KEY));}
 function saveDemo(p){localStorage.setItem(PROFILE_KEY,JSON.stringify(p));sessionStorage.setItem(SESSION_KEY,"1");}
 function userGames(){return parse(localStorage.getItem(USER_GAMES_KEY))||[];}
 function saveUserGames(a){localStorage.setItem(USER_GAMES_KEY,JSON.stringify(a));}
-function favorites(){return parse(localStorage.getItem(FAV_KEY))||[];}
+function favorites(){return Array.isArray(state.remoteFavorites)?state.remoteFavorites:(parse(localStorage.getItem(FAV_KEY))||[]);}
 function saveFavorites(a){localStorage.setItem(FAV_KEY,JSON.stringify(a));}
 function escapeHTML(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function initials(p){return ((p&&(p.displayName||p.username))||"DZ").trim().split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase()||"DZ";}
@@ -41,7 +41,31 @@ function showDialog(el){if(el?.showModal)el.showModal();else el?.setAttribute("o
 function closeDialog(id){const el=document.getElementById(id);if(el?.close)el.close();else el?.removeAttribute("open");}
 function api(path,options={}){if(!ONLINE)return Promise.reject(new Error("A API DARKZ não está configurada."));const headers=new Headers(options.headers||{});if(!(options.body instanceof FormData))headers.set("Content-Type","application/json");const token=sessionStorage.getItem(TOKEN_KEY);if(token)headers.set("Authorization","Bearer "+token);return fetch(API+path,{...options,headers}).then(async r=>{const data=r.status===204?{}:await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.message||data.error||"Erro da API ("+r.status+")");return data;});}
 async function passwordHash(password,saltHex){if(!window.crypto?.subtle)throw new Error("Este navegador não oferece hash seguro para a senha local. Use um navegador atualizado em HTTPS.");const toHex=a=>Array.from(a).map(x=>x.toString(16).padStart(2,"0")).join("");const fromHex=s=>new Uint8Array((s.match(/.{2}/g)||[]).map(x=>parseInt(x,16)));const salt=saltHex?fromHex(saltHex):crypto.getRandomValues(new Uint8Array(16));const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:120000,hash:"SHA-256"},key,256);return toHex(salt)+"$"+toHex(new Uint8Array(bits));}
-function allGames(){return GAMES.concat(userGames());}
+
+function mapCatalogItem(x){
+ const map={"darkdoors":"art-doors","zsaken":"art-zsaken","darkblox-fruits":"art-fruits","darkbrookhaven":"art-brook","shadow-murder":"art-murder","dark-tower":"art-tower"};
+ return {...x,id:x.slug,slug:x.slug,art:map[x.slug]||"art-custom",mark:x.title,sub:"DARKZ ORIGINAL"};
+}
+function normalizeUser(u){
+ const p=u||{};
+ return {...p,displayName:p.display_name||p.displayName||p.username||"",username:p.username||"",bio:p.bio||"",
+ avatarUrl:p.avatar||p.avatarUrl||"",avatarPreset:p.avatar_preset||p.avatarPreset||"",avatarColor:p.avatarColor||"#393B3D",demo:false};
+}
+async function loadCatalogFromServer(){
+ if(!ONLINE)return;
+ try{const result=await api("/api/catalog");state.catalogItems=(result.items||[]).map(mapCatalogItem);renderCatalog();}
+ catch(err){state.catalogItems=null;renderCatalog();notify("API do catálogo indisponível; usando cópia local.",true);}
+}
+async function loadServerCollections(){
+ if(!ONLINE||!state.profile)return;
+ try{
+  const [fav,projects]=await Promise.all([api("/api/profile/favorites"),api("/api/studio/projects")]);
+  state.remoteFavorites=(fav.items||[]).map(x=>x.slug);state.remoteProjects=projects.items||[];
+  renderProfileCollections();renderCatalog();
+ }catch(err){notify("Falha ao sincronizar perfil: "+err.message,true);}
+}
+
+function allGames(){return Array.isArray(state.catalogItems)?state.catalogItems:GAMES.concat(userGames());}
 function artMarkup(g){return '<div class="game-art '+escapeHTML(g.art||"art-custom")+'"><b>'+escapeHTML(g.mark||g.title)+'</b><small>'+escapeHTML(g.sub||"DARKZ ORIGINAL")+'</small></div>';}
 function cardMarkup(g){return '<button type="button" class="game-card" data-game-id="'+escapeHTML(g.id)+'">'+artMarkup(g)+'<span class="game-card-title">'+escapeHTML(g.title)+'</span><span class="game-card-creator">'+escapeHTML(g.creator||"@"+(state.profile?.username||"criador"))+' · '+escapeHTML(g.category)+'</span><span class="status-pill">'+escapeHTML(g.status)+'</span></button>';}
 function bindGameCards(){$$("[data-game-id]").forEach(b=>b.addEventListener("click",()=>openGame(b.dataset.gameId)));}
