@@ -4,9 +4,9 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#090a0d"><meta name="description" content="DARKDOORS — protótipo de terror com lobby em terceira pessoa e hotel em primeira pessoa.">
 <title>DARKDOORS 001 — DARKZBLOX</title>
-<link rel="stylesheet" href="./game.css?v=002">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
-<script type="module" src="./game.js?v=002"></script>
+<link rel="stylesheet" href="./game.css?v=003">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module" src="./game.js?v=003"></script>
 </head>
 <body>
 <div id="game-root"><canvas id="game"></canvas>
@@ -14,7 +14,7 @@
 <header class="hud-top"><div class="topbar-left"><div class="topbar-tools"><button class="topbar-icon" id="menu-toggle" type="button" aria-label="Menu e configurações" title="Menu">☰</button><button class="topbar-icon" id="chat-toggle" type="button" aria-label="Alternar chat" aria-pressed="true" title="Chat">▤</button></div><a href="../studio.html" class="back">← STUDIO</a></div><div class="brand">DARK<span>DOORS</span><small>PROTÓTIPO 001</small></div><div class="room-label">SALA <b id="room-number">LOBBY</b></div></header>
 <div id="crosshair" class="crosshair">+</div>
 <section id="chat-panel" class="chat-panel" aria-label="Chat do lobby"><div class="chat-heading"><span>CHAT</span><small>PRÉVIA LOCAL</small></div><div id="chat-messages" class="chat-messages" aria-live="polite"></div><form id="chat-form" class="chat-form"><span>›</span><input id="chat-input" maxlength="180" autocomplete="off" placeholder="Digite uma mensagem..." aria-label="Mensagem do chat"><button type="submit" aria-label="Enviar mensagem">↵</button></form></section>
-<aside id="lobby-info" class="lobby-info"><b>HOTEL DARKDOORS</b><span>LOBBY DE ESPERA</span><small>Explore o ambiente e entre no elevador para iniciar.</small><div><i></i> PROTÓTIPO 001 · 1 JOGADOR</div></aside>
+<aside id="lobby-info" class="lobby-info"><b>HOTEL DARKDOORS</b><span>LOBBY DE ESPERA</span><small>Explore o ambiente e entre no elevador para iniciar.</small><small id="asset-status">Preparando modelos 3D…</small><div><i></i> PROTÓTIPO 001 · 1 JOGADOR</div></aside>
 <section id="menu-panel" class="menu-panel" aria-label="Menu do jogo"><div class="menu-card"><div class="menu-kicker">DARKZBLOX</div><h2>MENU</h2><p>Configurações rápidas do protótipo.</p><div class="menu-setting"><span>Câmera do lobby</span><b id="camera-mode-label">TERCEIRA PESSOA</b></div><div class="menu-setting"><span>Controle de câmera</span><b>ARRASTAR / SCROLL</b></div><button id="menu-resume" class="menu-action primary">CONTINUAR</button><button id="menu-restart" class="menu-secondary">REINICIAR LOBBY</button></div></section>
 <div id="prompt" class="prompt"></div>
 <div id="objective" class="objective">Explore o lobby.</div>
