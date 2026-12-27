@@ -33,7 +33,7 @@ No D1, R2, network fetch, filesystem, or environment bindings are exposed to Lua
 
 This is an early server runtime, not full Roblox compatibility. It provides room lifecycle, player events, custom messages, chat, ready state and basic authoritative movement. It does not yet provide general 3D physics replication, a full character controller, matchmaking, inventory persistence, anti-cheat analytics, or the native R36S client runtime.
 
-Luau's language sandbox removes unsafe standard-library capabilities, but Luau Web does not expose the native Luau interrupt/memory-budget API. Cloudflare's per-invocation CPU limit is the final guard against runaway scripts. Keep server scripts small and test them before publishing. A dedicated isolated script-execution service with explicit CPU/memory quotas is still required before opening arbitrary community scripts to public traffic.
+Luau's language sandbox removes unsafe standard-library capabilities, but Luau Web does not expose the native Luau interrupt/memory-budget API. This Cloudflare account is currently on the Workers Free plan, which allows 10 ms CPU per invocation; that platform limit is the final guard against runaway scripts, but complex scripts may exceed it and fail. The Worker cannot request the 30-second CPU override on this plan. Keep server scripts small and test them before publishing. A dedicated isolated script-execution service with explicit CPU/memory quotas is still required before opening arbitrary community scripts to public traffic.
 
 ## Wire protocol
 
