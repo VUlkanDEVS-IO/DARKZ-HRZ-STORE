@@ -37,6 +37,6 @@ test("rate window enforces per-socket message limits", () => {
 
 test("server payload rejects prototype keys and non-JSON values", () => {
   assert.equal(safeJsonValue({ ok: true }).ok, true);
-  assert.equal(safeJsonValue({ ["__proto__"]: { polluted: true } }).ok, true); // JSON serialization drops object prototype keys.
+  assert.equal(safeJsonValue({ ["__proto__"]: { polluted: true } }).ok, false);
   assert.equal(safeJsonValue("x".repeat(3000)).ok, false);
 });
