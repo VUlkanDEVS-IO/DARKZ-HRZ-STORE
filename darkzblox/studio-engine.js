@@ -1,11 +1,11 @@
-import * as THREE from "three";
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
 import * as CANNON from "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js";
-import {OrbitControls} from "three/addons/controls/OrbitControls.js";
-import {TransformControls} from "three/addons/controls/TransformControls.js";
-import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
-import {OBJLoader} from "three/addons/loaders/OBJLoader.js";
-import {FBXLoader} from "three/addons/loaders/FBXLoader.js";
-import {STLLoader} from "three/addons/loaders/STLLoader.js";
+import {OrbitControls} from "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js";
+import {TransformControls} from "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/TransformControls.js";
+import {GLTFLoader} from "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js";
+import {OBJLoader} from "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/OBJLoader.js";
+import {FBXLoader} from "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/FBXLoader.js";
+import {STLLoader} from "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/STLLoader.js";
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const API=String(window.DARKZ_CONFIG?.API_BASE_URL||"").replace(/\/$/,""),TOKEN_KEY=window.DARKZ_CONFIG?.API_TOKEN_STORAGE_KEY||"darkzblox.api.access.v1";
 const token=()=>sessionStorage.getItem(TOKEN_KEY);
