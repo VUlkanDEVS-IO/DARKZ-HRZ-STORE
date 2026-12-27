@@ -145,6 +145,80 @@ async function darkzRomDownload(system,id){
 }
 
 
+
+/* Backblaze B2 S3-compatible storage. Credentials stay in Worker secrets. */
+const B2_ENV_KEYS=["B2_KEY_ID","B2_APP_KEY","B2_BUCKET","B2_ENDPOINT"];
+const b2Requested=env=>B2_ENV_KEYS.some(k=>!!env[k]);
+const b2Ready=env=>B2_ENV_KEYS.every(k=>!!env[k]);
+const awsEncode=s=>encodeURIComponent(s).replace(/[!'()*]/g,c=>"%"+c.charCodeAt(0).toString(16).toUpperCase());
+const hexBytes=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,"0")).join("");
+async function sha256Hex(value){return hexBytes(await crypto.subtle.digest("SHA-256",value));}
+async function hmacSha256(key,value){
+  const imported=await crypto.subtle.importKey("raw",key,{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC",imported,E.encode(value)));
+}
+async function b2ObjectRequest(env,method,key,body=null){
+  if(!b2Ready(env))throw new Error("Backblaze B2 não está configurado completamente no Worker.");
+  const endpoint=new URL(env.B2_ENDPOINT);
+  if(endpoint.protocol!=="https:"||endpoint.pathname!=="/"||endpoint.search||endpoint.hash)throw new Error("B2_ENDPOINT deve ser a URL HTTPS raiz do endpoint S3.");
+  const region=String(env.B2_REGION||((endpoint.hostname.match(/^s3[.-]([a-z0-9-]+)\.backblazeb2\.com$/i)||[])[1]||""));
+  if(!region)throw new Error("Região B2 inválida. Defina B2_REGION.");
+  const objectPath="/"+awsEncode(env.B2_BUCKET)+"/"+String(key).split("/").map(awsEncode).join("/");
+  const payload=body===null?new Uint8Array():body;
+  const payloadHash=await sha256Hex(payload);
+  const now=new Date(),amzDate=now.toISOString().replace(/[:-]|\.\d{3}/g,""),dateStamp=amzDate.slice(0,8);
+  const headers={
+    host:endpoint.host,
+    "x-amz-content-sha256":payloadHash,
+    "x-amz-date":amzDate
+  };
+  if(method==="PUT"){
+    headers["content-type"]="application/zip";
+    headers["cache-control"]="private, no-store";
+    headers["x-amz-meta-format"]="DARKZBLOX-DZXP";
+  }
+  const names=Object.keys(headers).sort();
+  const canonicalHeaders=names.map(name=>name+":"+String(headers[name]).trim().replace(/\s+/g," ")+"\n").join("");
+  const signedHeaders=names.join(";");
+  const canonicalRequest=method+"\n"+objectPath+"\n\n"+canonicalHeaders+signedHeaders+"\n"+payloadHash;
+  const scope=dateStamp+"/"+region+"/s3/aws4_request";
+  const stringToSign="AWS4-HMAC-SHA256\n"+amzDate+"\n"+scope+"\n"+await sha256Hex(E.encode(canonicalRequest));
+  const kDate=await hmacSha256(E.encode("AWS4"+env.B2_APP_KEY),dateStamp);
+  const kRegion=await hmacSha256(kDate,region);
+  const kService=await hmacSha256(kRegion,"s3");
+  const kSigning=await hmacSha256(kService,"aws4_request");
+  const signature=hexBytes(await hmacSha256(kSigning,stringToSign));
+  const requestHeaders={
+    "x-amz-content-sha256":payloadHash,
+    "x-amz-date":amzDate,
+    Authorization:"AWS4-HMAC-SHA256 Credential="+env.B2_KEY_ID+"/"+scope+", SignedHeaders="+signedHeaders+", Signature="+signature
+  };
+  if(method==="PUT"){
+    requestHeaders["Content-Type"]="application/zip";
+    requestHeaders["Cache-Control"]="private, no-store";
+    requestHeaders["x-amz-meta-format"]="DARKZBLOX-DZXP";
+  }
+  const response=await fetch(endpoint.origin+objectPath,{method,headers:requestHeaders,body:method==="PUT"?payload:undefined});
+  if(!response.ok)throw new Error("Backblaze B2 respondeu HTTP "+response.status+": "+(await response.text()).slice(0,240));
+  return response;
+}
+async function getPackageObject(env,key){
+  if(b2Requested(env)){
+    const response=await b2ObjectRequest(env,"GET",key);
+    return {body:response.body,httpEtag:response.headers.get("ETag")||""};
+  }
+  if(!env.GAMES_BUCKET)return null;
+  return await env.GAMES_BUCKET.get(key);
+}
+async function putPackageObject(env,key,bytes){
+  if(b2Requested(env)){
+    await b2ObjectRequest(env,"PUT",key,bytes);
+    return;
+  }
+  if(!env.GAMES_BUCKET)throw new Error("Nenhum armazenamento de pacotes está configurado.");
+  await env.GAMES_BUCKET.put(key,bytes,{httpMetadata:{contentType:"application/zip",cacheControl:"private, no-store"},customMetadata:{format:"DARKZBLOX-DZXP"}});
+}
+
 function parseField(value,fallback=[]){try{return JSON.parse(value||JSON.stringify(fallback));}catch{return fallback;}}
 function catalogDTO(row){
   return {id:row.id,slug:row.slug,title:row.title,creator:row.creator_handle,category:row.category,
@@ -182,8 +256,8 @@ const publicPackageMatch=p.match(/^\/api\/catalog\/([^/]+)\/package$/);
 if(publicPackageMatch&&r.method==="GET"){
   const row=await e.DB.prepare("SELECT p.package_key,p.id FROM experiences x JOIN creator_projects p ON p.id=x.project_id WHERE x.slug=? AND x.is_listed=1 AND x.is_playable=1").bind(publicPackageMatch[1]).first();
   if(!row||!row.package_key)return J({error:"Pacote público não encontrado."},404);
-  if(!e.GAMES_BUCKET)return J({error:"Armazenamento de pacotes indisponível."},503);
-  const object=await e.GAMES_BUCKET.get(row.package_key);
+  if(!b2Ready(e)&&!b2Requested(e)&&!e.GAMES_BUCKET)return J({error:"Armazenamento de pacotes indisponível."},503);
+  let object;try{object=await getPackageObject(e,row.package_key);}catch(err){return J({error:"Falha ao ler pacote no armazenamento.",detail:String(err).slice(0,180)},502);}
   if(!object)return J({error:"Pacote ausente no armazenamento."},404);
   return new Response(object.body,{status:200,headers:{...C,"Content-Type":"application/zip","Content-Disposition":'attachment; filename="darkzblox-'+row.id+'.dzxp"',"ETag":object.httpEtag||""}});
 }
@@ -595,7 +669,8 @@ if(projectRoute){
   if(!project)return J({error:"Projeto não encontrado."},404);
   const action=projectRoute[2]||"";
   if(action==="package"&&r.method==="POST"){
-    if(!e.GAMES_BUCKET)return J({error:"R2 ainda não está ativado. Conclua a ativação do R2 no Cloudflare Dashboard e vincule o bucket DARKZBLOX_GAMES ao Worker."},503);
+    if(!b2Ready(e)&&b2Requested(e))return J({error:"Configuração Backblaze B2 incompleta. Confira os secrets B2_KEY_ID, B2_APP_KEY, B2_BUCKET e B2_ENDPOINT."},503);
+    if(!b2Ready(e)&&!e.GAMES_BUCKET)return J({error:"Armazenamento indisponível. Configure Backblaze B2 no Worker."},503);
     const type=String(r.headers.get("Content-Type")||"").toLowerCase();
     if(!type.includes("application/zip"))return J({error:"Envie um pacote .dzxp compactado como application/zip."},415);
     const bytes=await r.arrayBuffer();
@@ -604,16 +679,16 @@ if(projectRoute){
     if(sig[0]!==0x50||sig[1]!==0x4b)return J({error:"Arquivo inválido: o pacote não tem assinatura ZIP."},400);
     const version=String(project.version||"0.1.0");
     const key="packages/"+project.user_id+"/"+project.id+"/"+version+"-"+Date.now()+".dzxp";
-    await e.GAMES_BUCKET.put(key,bytes,{httpMetadata:{contentType:"application/zip",cacheControl:"private, no-store"},customMetadata:{projectId:project.id,userId:project.user_id,format:"DARKZBLOX-DZXP"}});
+    try{await putPackageObject(e,key,bytes);}catch(err){return J({error:"Falha ao salvar pacote no Backblaze B2.",detail:String(err).slice(0,180)},502);}
     const now=Math.floor(Date.now()/1000);
     await e.DB.prepare("UPDATE creator_projects SET package_key=?,updated_at=? WHERE id=? AND user_id=?").bind(key,now,project.id,a.u.id).run();
     const updated=await e.DB.prepare("SELECT * FROM creator_projects WHERE id=?").bind(project.id).first();
     return J({ok:true,packageAvailable:true,size:bytes.byteLength,project:projectDTO(updated)});
   }
   if(action==="package"&&r.method==="GET"){
-    if(!e.GAMES_BUCKET)return J({error:"Armazenamento R2 indisponível."},503);
+    if(!b2Ready(e)&&!b2Requested(e)&&!e.GAMES_BUCKET)return J({error:"Armazenamento indisponível."},503);
     if(!project.package_key)return J({error:"Este projeto ainda não tem pacote enviado."},404);
-    const object=await e.GAMES_BUCKET.get(project.package_key);
+    let object;try{object=await getPackageObject(e,project.package_key);}catch(err){return J({error:"Falha ao ler pacote no armazenamento.",detail:String(err).slice(0,180)},502);}
     if(!object)return J({error:"Pacote não encontrado no armazenamento."},404);
     return new Response(object.body,{status:200,headers:{...C,"Content-Type":"application/zip","Content-Disposition":'attachment; filename="darkzblox-'+project.id+'.dzxp"',"ETag":object.httpEtag||""}});
   }

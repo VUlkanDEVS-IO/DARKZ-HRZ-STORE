@@ -1,0 +1,29 @@
+name: DARKZBLOX storage adapter checks
+
+on:
+  push:
+    branches:
+      - feature/darkzblox-authoritative-runtime-003
+    paths:
+      - "darkzblox/backend/**"
+      - ".github/workflows/darkzblox-storage-checks.yml"
+  pull_request:
+    paths:
+      - "darkzblox/backend/**"
+      - ".github/workflows/darkzblox-storage-checks.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/darkzblox-authoritative-runtime-003
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check DARK LOGIN Worker syntax
+        run: node --check darkzblox/backend/worker.js

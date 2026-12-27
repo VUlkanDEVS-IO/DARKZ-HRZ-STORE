@@ -9,7 +9,7 @@ The existing DARK LOGIN Worker was extended in place; it continues to use the ex
 - **Cloudflare Worker:** `darkz-hrz-store-auth` — account registration, login, bearer sessions, profile, catalog, favorites and creator projects.
 - **Cloudflare D1:** `darkz-hrz-store-auth` — users/sessions plus experiences, favorites and creator projects.
 - **GitHub Pages:** static frontend only; it calls the Worker API.
-- **R2:** not enabled for this Cloudflare account yet. Binary game-package upload is not active; the package endpoint returns HTTP 503 until R2 is enabled and a bucket is bound.
+- **Backblaze B2:** S3-compatible binary package storage, configured through server-side Worker secrets and variables. The Worker keeps DARK LOGIN and D1 unchanged. The adapter retains an R2 binding fallback only for backwards compatibility; B2 must be configured before uploads are enabled.
 
 ## Routes
 
@@ -28,7 +28,8 @@ The existing DARK LOGIN Worker was extended in place; it continues to use the ex
 | GET/POST | `/api/studio/projects` | Bearer | List/create own projects |
 | GET/PATCH/DELETE | `/api/studio/projects/:id` | Bearer | Read/update/delete own project |
 | POST | `/api/studio/projects/:id/publish` | Bearer | Publish project metadata into catalog |
-| POST | `/api/studio/projects/:id/package` | Bearer | Reserved for R2 package upload; currently returns 503 |
+| POST | `/api/studio/projects/:id/package` | Bearer | Upload a ZIP package to Backblaze B2 (or legacy R2 fallback) |
+| GET | `/api/studio/projects/:id/package` | Bearer | Download the owner's package |
 
 ## Data and status policy
 
@@ -36,7 +37,7 @@ The existing DARK LOGIN Worker was extended in place; it continues to use the ex
 - The six seeded concepts are not playable. `is_playable=0`; no players, likes, ratings or approval percentages are stored or displayed.
 - New creator projects are saved with status `Em desenvolvimento`. If listed, the Worker creates/updates a public catalog record.
 - The current `.dzxp` browser export is a JSON project-specification manifest, not a compiled or launchable R36S game. Compilation/runtime integration and AI code generation remain separate engineering steps.
-- No secrets or Cloudflare API tokens are stored in this repository or the public frontend config.
+- No Backblaze credentials or Cloudflare API tokens are stored in this repository or the public frontend config. See `BACKBLAZE-B2.md` for server-side configuration.
 
 ## Database migration
 
