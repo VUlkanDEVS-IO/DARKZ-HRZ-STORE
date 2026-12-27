@@ -296,14 +296,55 @@ function updateStudioPreview(){
 }
 function goStudioStep(n){
  const step=Math.max(0,Math.min(4,n));
- if(step>0&&!$("#studio-title").value.trim()){notify("Dê um nome ao projeto no passo 1.",true);state.studioStep=0;return;}
- if(step>0&&!$("#studio-description").value.trim()){notify("Adicione uma descrição curta no passo 1.",true);state.studioStep=0;return;}
+ if(step>0&&!$("#studio-title")?.value.trim()){notify("Dê um nome ao projeto no passo 1.",true);state.studioStep=0;return;}
+ if(step>0&&!$("#studio-description")?.value.trim()){notify("Adicione uma descrição curta no passo 1.",true);state.studioStep=0;return;}
  state.studioStep=step;
+ const steps=$$(".studio-step");
+ steps.forEach((el,i)=>{el.hidden=i!==step;el.classList.toggle("active",i===step);});
+ $$(".studio-step-indicator").forEach((el,i)=>el.classList.toggle("active",i===step));
+ updateStudioPreview();
+}
 
- $("#status-details").addEventListener("click",()=>notify(ONLINE?"API DARKZ configurada.":"Login, perfil, favoritos e projetos desta prévia ficam neste navegador. Sincronização online ainda depende do backend DARK LOGIN."));
- document.addEventListener("keydown",e=>{if(e.key==="/"&&!["INPUT","TEXTAREA"].includes(document.activeElement.tagName)){e.preventDefault();setView("discover");$("#catalog-search").focus();}});
- if(ONLINE){$("#connection-status").classList.add("connected");$("#connection-message").textContent="DARK LOGIN conectado · perfil, catálogo e projetos sincronizados.";}else{$("#connection-message").textContent="Prévia local · perfil, favoritos e projetos são salvos neste navegador.";}
- renderCatalog();renderAuth();loadCatalogFromServer();restoreSession().then(()=>{if(state.profile){$("#login-worlds").hidden=true;setView("home");if(ONLINE)loadServerCollections();}else{$("#login-worlds").hidden=false;setView("home");openAuth("login");}});
+function init(){
+ // Navegação e autenticação
+ $("#login-open")?.addEventListener("click",()=>openAuth("login"));
+ $("#signup-open")?.addEventListener("click",()=>openAuth("signup"));
+ $("#profile-signup")?.addEventListener("click",()=>openAuth("signup"));
+ $("#auth-form")?.addEventListener("submit",submitAuth);
+ $$("[data-auth-mode]").forEach(b=>b.addEventListener("click",()=>{state.mode=b.dataset.authMode;renderAuth();}));
+ $$("[data-close-dialog]").forEach(b=>b.addEventListener("click",()=>closeDialog(b.dataset.closeDialog)));
+ $$("[data-view-target]").forEach(b=>b.addEventListener("click",()=>setView(b.dataset.viewTarget)));
+ $("#logout-button")?.addEventListener("click",logout);
+ $("#account-trigger")?.addEventListener("click",()=>{$("#account-dropdown").hidden=!$("#account-dropdown").hidden;$("#account-trigger").setAttribute("aria-expanded",String(!$("#account-dropdown").hidden));});
+
+ // Pesquisa e catálogo
+ $("#search-shortcut")?.addEventListener("click",()=>{setView("discover");$("#catalog-search")?.focus();});
+ $("#top-search")?.addEventListener("keydown",e=>{if(e.key==="Enter"){setView("discover");$("#catalog-search").value=e.currentTarget.value;renderCatalog();}});
+ $("#catalog-search")?.addEventListener("input",renderCatalog);
+ $("#catalog-filters")?.addEventListener("click",e=>{const b=e.target.closest("[data-filter]");if(!b)return;state.filter=b.dataset.filter;$$("[data-filter]").forEach(x=>x.classList.toggle("selected",x===b));renderCatalog();});
+ $("#game-favorite")?.addEventListener("click",()=>{if(!state.selectedGame)return;const key=state.selectedGame.slug||state.selectedGame.id;const list=favorites();const next=list.includes(key)?list.filter(x=>x!==key):list.concat(key);state.remoteFavorites=null;saveFavorites(next);$("#game-favorite").textContent=next.includes(key)?"★ Favoritado":"☆ Favoritar";renderProfileCollections();});
+ $("#game-create-similar")?.addEventListener("click",()=>{closeDialog("game-dialog");setView("creators");});
+
+ // Perfil
+ $("#edit-profile-open")?.addEventListener("click",editProfile);
+ $("#profile-form")?.addEventListener("submit",saveProfile);
+ $$("[data-profile-tab]").forEach(b=>b.addEventListener("click",()=>switchProfileTab(b.dataset.profileTab)));
+ $$(".avatar-preset").forEach(b=>b.addEventListener("click",()=>{state.avatarPreset=b.dataset.preset;state.avatarPreview="";state.avatarChanged=true;$$(".avatar-preset").forEach(x=>x.classList.toggle("selected",x===b));avatar($("#edit-avatar-preview"),{...state.profile,avatarPreset:state.avatarPreset,avatarUrl:""},"avatar-editor");}));
+ $$(".color-choice").forEach(b=>b.addEventListener("click",()=>{state.avatarColor=b.dataset.avatarColor;$$(".color-choice").forEach(x=>x.classList.toggle("selected",x===b));if($("#edit-avatar-preview"))$("#edit-avatar-preview").style.backgroundColor=state.avatarColor;}));
+ $("#avatar-file")?.addEventListener("change",e=>{const file=e.target.files?.[0];if(!file)return;if(file.size>MAX_AVATAR){notify("A imagem deve ter até 700 KB.",true);e.target.value="";return;}const reader=new FileReader();reader.onload=()=>{state.avatarPreview=String(reader.result||"");state.avatarPreset="";state.avatarChanged=true;avatar($("#edit-avatar-preview"),{...state.profile,avatarPreset:"",avatarUrl:state.avatarPreview,avatarColor:state.avatarColor},"avatar-editor");};reader.onerror=()=>notify("Não foi possível ler a imagem.",true);reader.readAsDataURL(file);});
+
+ // Estado inicial: visitantes sempre recebem a tela de entrada; sessões válidas seguem para a home.
+ $("#status-details")?.addEventListener("click",()=>notify(ONLINE?"API DARKZ configurada.":"Prévia local: os dados ficam neste navegador."));
+ document.addEventListener("keydown",e=>{if(e.key==="/"&&!["INPUT","TEXTAREA"].includes(document.activeElement.tagName)){e.preventDefault();setView("discover");$("#catalog-search")?.focus();}});
+ if(ONLINE){$("#connection-status")?.classList.add("connected");$("#connection-message").textContent="DARK LOGIN conectado · perfil, catálogo e projetos sincronizados.";}
+ else{$("#connection-message").textContent="Prévia local · perfil, favoritos e projetos são salvos neste navegador.";}
+ renderCatalog();
+ renderAuth();
+ loadCatalogFromServer();
+ restoreSession().then(()=>{
+  if(state.profile){$("#login-worlds").hidden=true;setView("home");if(ONLINE)loadServerCollections();}
+  else{$("#login-worlds").hidden=false;setView("home");openAuth("login");}
+ }).catch(()=>{state.profile=null;$("#login-worlds").hidden=false;openAuth("login");});
 }
 document.addEventListener("DOMContentLoaded",init);
 })();
