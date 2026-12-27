@@ -35,6 +35,14 @@ This is an early server runtime, not full Roblox compatibility. It provides room
 
 Luau's language sandbox removes unsafe standard-library capabilities, but Luau Web does not expose the native Luau interrupt/memory-budget API. Cloudflare's per-invocation CPU limit is the final guard against runaway scripts. Keep server scripts small and test them before publishing. A dedicated isolated script-execution service with explicit CPU/memory quotas is still required before opening arbitrary community scripts to public traffic.
 
+## Wire protocol
+
+- Ticket: `POST /api/games/:slug/rooms/:roomId/ticket` with `Authorization: Bearer <DARK LOGIN token>`.
+- Upgrade: `GET /api/games/:slug/rooms/:roomId/connect?ticket=<one-time-ticket>` with the `Upgrade: websocket` header. The ticket expires in 60 seconds and is consumed atomically on use.
+- Client frames: `{\"type\":\"ping\"}`, `{\"type\":\"ready\"}`, `{\"type\":\"input\",\"axisX\":-1..1,\"axisZ\":-1..1,\"jump\":true|false}`, `{\"type\":\"chat\",\"body\":\"...\"}`, and `{\"type\":\"script\",\"channel\":\"inventory.use\",\"payload\":{...}}`.
+- Server frames: `welcome`, `pong`, `player_joined`, `player_left`, `player_ready`, `state`, `chat`, `server_event`, and `error`.
+- Native clients may omit the browser `Origin` header; if they send one, only the DARKZ Pages origin is accepted. Native clients still require a one-time ticket obtained with a valid DARK LOGIN session.
+
 ## Local checks
 
 ```sh
