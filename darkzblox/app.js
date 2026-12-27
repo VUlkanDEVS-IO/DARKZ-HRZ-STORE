@@ -101,7 +101,7 @@ function renderAuth(){
 }
 async function submitAuth(e){
  e.preventDefault();const username=$("#auth-username").value.trim(),displayName=$("#auth-display-name").value.trim()||username,password=$("#auth-password").value;
- if(!/^[A-Za-z0-9_]{3,20}$/.test(username)){notify("Use de 3 a 20 caracteres: letras, números ou _.",true);return;}
+ if((!ONLINE||state.mode==="signup")&&!/^[A-Za-z0-9_]{3,20}$/.test(username)){notify("Use de 3 a 20 caracteres: letras, números ou _.",true);return;}
  if(password.length<10){notify("A senha precisa ter pelo menos 10 caracteres.",true);return;}
  const button=$("#auth-submit");button.disabled=true;button.textContent="Aguarde...";
  try{
@@ -188,7 +188,7 @@ function downloadDzxp(){
  const blob=new Blob([JSON.stringify(manifest,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=p.title.toLowerCase().replace(/[^a-z0-9]+/g,"-")+".dzxp";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
  if(!state.profile){notify("Projeto-base exportado. Entre para salvar em Meus Jogos.");return;}
  const mine=userGames(),id="user-"+manifest.project.id,entry={id,title:p.title,creator:p.creator,status:"Em desenvolvimento",category:p.category,description:p.description,tags:[p.category,"Projeto R36S"],art:"art-custom",mark:p.title.toUpperCase().slice(0,18),sub:"DARKZ ORIGINAL",filters:[],listed:$("#publish-catalog").checked};
- mine.unshift(entry);saveUserGames(mine);renderCatalog();renderProfileCollections();notify("Projeto-base exportado e salvo em Meus Jogos"+(entry.listed+" no catálogo local." :" ."));
+ mine.unshift(entry);saveUserGames(mine);renderCatalog();renderProfileCollections();notify("Projeto-base exportado e salvo em Meus Jogos"+(entry.listed?" e no catálogo local.":"."));
 }
 function init(){
  $$("[data-view-target]").forEach(b=>b.addEventListener("click",()=>{const target=b.dataset.viewTarget;if((target==="profile"||target==="library")&&!state.profile)openAuth("signup");else setView(target);}));
@@ -215,7 +215,7 @@ function init(){
  $("#catalog-idea-button").addEventListener("click",()=>{if(state.studioIdea){fillStudioFromGame(state.studioIdea);}else{notify("Abra primeiro os detalhes de um jogo do catálogo e escolha Criar parecido com IA.",true);}});
  $("#studio-generate").addEventListener("click",()=>{const p=projectFromForm();if(!p.title||!p.description){notify("Complete o conceito no passo 1.",true);return;}if(!$("#studio-prompt").value.trim())$("#studio-prompt").value="Estruture "+p.title+" para o R36S. "+p.description+" Inclua cenas, lógica, entidades, UI e controles B confirmar/A voltar.";$("#studio-ai-note").textContent="Prompt técnico preparado localmente. A chamada ao modelo de IA ainda não está conectada.";notify("Especificação do prompt preparada.");});
  $("#studio-export").addEventListener("click",downloadDzxp);
- $("#creator-start").addEventListener("click",()=>{if(!state.profile)openAuth("signup");else goStudioStep(0);});
+
  $("#status-details").addEventListener("click",()=>notify(ONLINE?"API DARKZ configurada.":"Login, perfil, favoritos e projetos desta prévia ficam neste navegador. Sincronização online ainda depende do backend DARK LOGIN."));
  document.addEventListener("keydown",e=>{if(e.key==="/"&&!["INPUT","TEXTAREA"].includes(document.activeElement.tagName)){e.preventDefault();setView("discover");$("#catalog-search").focus();}});
  if(ONLINE){$("#connection-status").classList.add("connected");$("#connection-message").textContent="API DARKZ configurada · contas online habilitadas.";}else{$("#connection-message").textContent="Prévia local · perfil, favoritos e projetos são salvos neste navegador.";}
