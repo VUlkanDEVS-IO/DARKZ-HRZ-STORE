@@ -79,3 +79,113 @@ The creator workspace is available at `/darkzblox/studio.html`. Engine preview 0
 The Worker package endpoints accept ZIP uploads at `POST /api/studio/projects/:id/package`, retrieve owner packages at `GET /api/studio/projects/:id/package`, and serve published packages at `GET /api/catalog/:slug/package`.
 
 For binary storage, activate Cloudflare R2 in the account dashboard, create a bucket named `darkzblox-games`, and bind it to the Worker as `GAMES_BUCKET` (R2 bucket binding). The existing D1 binding remains `DB`. Until R2 is activated and the binding is attached, package uploads return HTTP 503 and publication remains blocked. R2 activation is an account-level dashboard step and may require completing Cloudflare's checkout flow.
+
+
+## Portal social e cliente de lobby — fundação atual
+
+A página /darkzblox/ agora inclui:
+- painel Amigos conectado a GET /api/friends, envio de solicitações e ações de aceitar, recusar, cancelar e remover usando as rotas existentes do DARK LOGIN;
+- estados de carregamento, erro, lista vazia e visitante sem sessão;
+- atalho Lobby 3D no menu e na página inicial, abrindo /darkzblox/darkdoors/;
+- área Studio 3D ligada a /darkzblox/studio.html.
+
+A área de amigos mostra last_seen_at como último acesso registrado. Ela não finge presença online em tempo real. A presença de uma sala só é mostrada quando chega pelo WebSocket do servidor.
+
+## Core UI e design tokens
+
+- platform-ui/components.js: Topbar, chat, badge de mensagens não lidas, menu de pausa, lista da sala, configurações, ajuda e editor de aparência.
+- platform-ui/theme.css: identidade glass escura, foco visível, transições, perfil Web e ajustes de leitura/controles para 640×480.
+- platform-ui/tokens.json: tokens de cores, tipografia, espaçamentos, radii, motion e perfis Web/R36S.
+- platform-ui/room-client.js: pedido de ticket, protocolo compartilhado e reconexão com backoff.
+- platform-ui/avatar-renderer.js: preview 3D de avatar com materiais PBR, iluminação hemisférica/direcional e caminho de baixo consumo para o R36S.
+
+As preferências locais de sensibilidade, volume, qualidade e tela cheia são guardadas por perfil de dispositivo no navegador. O runtime do jogo recebe eventos darkz:setting; o WebGL/gameplay ainda precisa aplicar cada preferência de forma completa para todos os jogos.
+
+## Fluxo dos quatro pilares
+
+~~~text
+                 ┌───────────────────────────────┐
+                 │        Portal DARKZBLOX       │
+                 │ catálogo · perfil · amigos    │
+                 │ inventário · DARKZ Studio     │
+                 └───────────────┬───────────────┘
+                                 │ HTTPS / Bearer
+                                 ▼
+                 ┌───────────────────────────────┐
+                 │ DARK LOGIN Worker + D1        │
+                 │ auth · perfis · favoritos     │
+                 │ amigos · metadados de projetos│
+                 └───────────────┬───────────────┘
+                                 │ ticket de sala
+            ┌────────────────────┴───────────────────┐
+            ▼                                        ▼
+   ┌───────────────────┐                   ┌───────────────────┐
+   │ Web 3D Client     │                   │ Cliente Godot     │
+   │ Three.js          │                   │ ARM64 / R36S      │
+   │ mouse · toque     │                   │ gamepad · 640×480 │
+   └─────────┬─────────┘                   └─────────┬─────────┘
+             └────────────────┬──────────────────────┘
+                              │ WSS · websocket-v1
+                              ▼
+                 ┌───────────────────────────────┐
+                 │ DARKZ Game Runtime Worker     │
+                 │ Durable Object por sala       │
+                 │ estado autoritativo · Luau    │
+                 │ movimento 12 Hz · chat        │
+                 └───────────────┬───────────────┘
+                                 │
+                                 ▼
+                     snapshots / eventos / chat
+~~~
+
+## Mapa do monorepo
+
+~~~text
+/
+├── darkzblox/
+│   ├── index.html, app.js, styles.css, config.js   # portal
+│   ├── studio.html, studio-engine.js               # editor 3D
+│   ├── darkdoors/                                  # experiência Web de lobby/jogo
+│   ├── platform-ui/                                # Core UI, SDK WSS, avatar, assets
+│   ├── assets/                                     # GLTF/GLB CC0 + manifests
+│   └── backend/                                    # Worker DARK LOGIN, D1 migrations
+├── backend/game-runtime/                            # Worker + Durable Objects + Luau
+├── shared/
+│   ├── protocol/                                   # websocket-v1 e validação
+│   └── avatar/                                     # schema de aparência
+├── r36s-client/                                    # projeto Godot, InputMap, PortMaster
+├── tools/assets/                                   # importação, hash e validação
+├── docs/                                           # arquitetura e runbooks
+└── .github/workflows/                              # CI, Pages e builds do R36S
+~~~
+
+## Desenvolvimento local
+
+Para executar o portal estático com Node.js instalado:
+
+~~~sh
+npx --yes http-server . -p 4173 -c-1
+~~~
+
+Abra http://localhost:4173/darkzblox/. Para a API e D1 locais, use o Worker:
+
+~~~sh
+cd darkzblox/backend
+cp wrangler.example.jsonc wrangler.jsonc
+cp .dev.vars.example .dev.vars
+npx wrangler dev --local
+~~~
+
+Configure no darkzblox/config.js o endereço local de API e, quando aplicável, o endereço público/local do runtime. Nunca coloque CLOUDFLARE_API_TOKEN, senhas ou chaves de conta no frontend. Um Cloudflare Tunnel pode expor um servidor local de testes para um R36S conectado fora da mesma LAN; ele não substitui o deploy do Worker nem deve receber segredos do navegador.
+
+## Estado real da entrega e bloqueios
+
+- Portal atual: publicado no GitHub Pages a partir da main. As mudanças mais novas desta fundação estão em um PR de desenvolvimento; só irão ao site público após revisão e merge.
+- API DARK LOGIN e D1: já existem e são usados pelo portal.
+- Runtime WSS/Durable Objects: já existe, mas só aceita experiências com pacote .DZXP publicado e validado.
+- DARKDOORS: experiência Web jogável como protótipo local; não é ainda uma experiência multiplayer publicada.
+- Studio: editor Web funcional para criação/edição local e metadados de projeto; .DZXP continua sendo pacote de projeto, não binário executável.
+- Assets: biblioteca CC0 e previews locais estão no repositório. O pipeline registra licença, origem, hashes, escala e orçamento geométrico; geração automática de LODs e variantes ASTC/ETC não estão concluídas.
+- R2: não ativado na conta; upload/download binário e publicação de jogos estão bloqueados. O frontend não afirma que os pacotes estão na nuvem.
+- R36S: existe cliente Godot ARM64 experimental. A compilação precisa ser validada com a versão real de glibc do ArkOS e smoke-test no dispositivo antes de declarar o pacote instalável.
+- Plano gratuito: Workers/D1/DO e GitHub Pages têm limites de uso e disponibilidade próprios. Não existe garantia de custo zero ilimitado; não habilite produtos que peçam checkout sem revisão explícita.
