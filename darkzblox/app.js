@@ -10,7 +10,7 @@ const USER_GAMES_KEY="darkzblox.user.games.v1";
 const FAV_KEY="darkzblox.favorites.v1";
 const MAX_AVATAR=Number(cfg.MAX_LOCAL_AVATAR_BYTES||716800);
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
-const state={profile:null,mode:"login",avatarFile:null,avatarPreview:"",avatarPreset:"",avatarColor:"#d8d1ff",selectedGame:null,filter:"all",studioStep:0,studioIdea:null,catalogItems:null,remoteFavorites:null,remoteProjects:null,friends:null,friendsBusy:false,friendsError:"",friendsTab:"friends",avatarChanged:false,toastTimer:0,globalSearch:""};
+const state={profile:null,mode:"login",avatarFile:null,avatarPreview:"",avatarPreset:"",avatarColor:"#d8d1ff",selectedGame:null,filter:"all",studioStep:0,studioIdea:null,catalogItems:null,remoteFavorites:null,remoteProjects:null,friends:null,friendsBusy:false,friendsError:"",friendsTab:"friends",followApiError:"",peopleSearch:[],peopleSearchError:"",peopleSearchTimer:0,avatarChanged:false,toastTimer:0,globalSearch:""};
 const GAMES=[
 {id:"darkdoors",title:"DARKDOORS",creator:"@DarkzStudio",status:"Protótipo 001 · teste web",category:"Terror / Sobrevivência",filters:["Terror"],description:"Abra portas numeradas em um hotel escuro, sobreviva a entidades e esconda-se antes que as luzes pisquem.",tags:["Terror","Sobrevivência","Exploração"],art:"art-doors",mark:"DARKDOORS",sub:"HOTEL SOMBRIO"},
 {id:"zsaken",title:"ZSAKEN",creator:"@ShadowCore",status:"Em desenvolvimento",category:"Sobrevivência / Assimetria",filters:[],description:"Sobreviva a caçadores implacáveis em mapas sombrios usando habilidades, furtividade e trabalho em equipe.",tags:["Sobrevivência","Assimetria","Equipe"],art:"art-zsaken",mark:"ZSAKEN",sub:"CAÇADA SOMBRIA"},
@@ -119,18 +119,61 @@ function renderFriends(){
   :(outgoing.length?outgoing.map(person=>friendCardMarkup(person,"cancel","Cancelar","Aguardando resposta")).join(""):'<p class="friends-empty">Nenhuma solicitação enviada.</p>');
  const following=Array.isArray(data.following)?data.following:[];
  const followers=Array.isArray(data.followers)?data.followers:[];
- $("#friends-following").innerHTML=following.length?following.map(person=>friendCardMarkup(person,"unfollow","Deixar de seguir",lastSeenLabel(person.last_seen_at))).join(""):'<p class="friends-empty">A API atual do DARK LOGIN ainda não fornece uma lista de pessoas seguidas.</p>';
- $("#friends-followers").innerHTML=followers.length?followers.map(person=>friendCardMarkup(person,"noop","Seguindo",lastSeenLabel(person.last_seen_at))).join(""):'<p class="friends-empty">A API atual do DARK LOGIN ainda não fornece uma lista de seguidores.</p>';
+ const unavailable=state.followApiError?escapeHTML(state.followApiError):"Ainda não há pessoas nesta lista.";
+ $("#friends-following").innerHTML=following.length?following.map(person=>friendCardMarkup(person,"unfollow","Deixar de seguir",lastSeenLabel(person.last_seen_at))).join(""):'<p class="friends-empty">'+unavailable+'</p>';
+ $("#friends-followers").innerHTML=followers.length?followers.map(person=>friendCardMarkup(person,"follow","Seguir",lastSeenLabel(person.last_seen_at))).join(""):'<p class="friends-empty">'+unavailable+'</p>';
  if(state.friendsError&&note)note.textContent=state.friendsError;
  switchFriendsTab(state.friendsTab||"friends");
  renderHomeFriends();
 }async function loadFriends(){
  if(!state.profile){renderFriends();return;}
- if(!ONLINE){state.friends={friends:[],incoming_requests:[],outgoing_requests:[]};renderFriends();return;}
+ if(!ONLINE){state.friends={friends:[],incoming_requests:[],outgoing_requests:[],following:[],followers:[]};state.followApiError="Relacionamentos online exigem DARK LOGIN conectado.";renderFriends();return;}
  state.friendsBusy=true;state.friendsError="";renderFriends();
- try{state.friends=await api("/api/friends");}
- catch(error){state.friendsError="Não foi possível carregar amigos: "+error.message;}
+ try{
+  state.friends=await api("/api/friends");
+  try{
+   const [following,followers]=await Promise.all([api("/api/social/following"),api("/api/social/followers")]);
+   state.friends.following=following.following||[];state.friends.followers=followers.followers||[];state.followApiError="";
+  }catch(error){
+   state.friends.following=[];state.friends.followers=[];
+   state.followApiError="Seguindo/Seguidores aguardam a migração D1 0003 e a atualização do Worker DARK LOGIN.";
+  }
+ }catch(error){state.friendsError="Não foi possível carregar amigos: "+error.message;}
  finally{state.friendsBusy=false;renderFriends();}
+}
+async function submitFollowRequest(event){
+ event.preventDefault();
+ if(!state.profile||!ONLINE){notify("Entre com DARK LOGIN para seguir pessoas.",true);return;}
+ const input=$("#follow-username"),button=$("#follow-submit"),username=String(input?.value||"").trim();
+ if(!/^[A-Za-z0-9_]{3,20}$/.test(username)){notify("Use um nome de usuário válido (3–20 caracteres).",true);return;}
+ button.disabled=true;
+ try{await api("/api/social/follow",{method:"POST",body:JSON.stringify({username})});input.value="";notify("Agora você está seguindo @"+username+".");await loadFriends();}
+ catch(error){notify(error.message||"Não foi possível seguir esta pessoa.",true);}
+ finally{button.disabled=false;}
+}
+async function followSearchResult(username,button){
+ if(!state.profile||!ONLINE){notify("Entre com DARK LOGIN para seguir pessoas.",true);return;}
+ button.disabled=true;
+ try{await api("/api/social/follow",{method:"POST",body:JSON.stringify({username})});notify("Agora você está seguindo @"+username+".");await loadFriends();schedulePeopleSearch(state.globalSearch);}
+ catch(error){notify(error.message||"Não foi possível seguir esta pessoa.",true);button.disabled=false;}
+}
+async function searchPeople(query){
+ const host=$("#global-people-results"),list=$("#global-people-list");if(!host||!list)return;
+ const term=String(query||"").trim();if(term.length<2){host.hidden=true;return;}
+ if(!ONLINE||!state.profile){
+  const known=[...(state.friends?.friends||[]),...(state.friends?.incoming_requests||[]),...(state.friends?.outgoing_requests||[])];
+  const people=known.filter(person=>(String(person.username||"")+" "+String(person.display_name||"")).toLowerCase().includes(term.toLowerCase()));
+  host.hidden=people.length===0;
+  list.innerHTML=people.map(person=>'<article class="friend-card">'+friendAvatarMarkup(person)+'<div class="friend-copy"><strong>'+escapeHTML(person.display_name||person.username)+'</strong><span>@'+escapeHTML(person.username)+'</span><small>Contato da sua comunidade</small></div></article>').join("");return;
+ }
+ try{
+  const result=await api("/api/users/search?q="+encodeURIComponent(term)),people=result.users||[];
+  host.hidden=people.length===0;
+  list.innerHTML=people.map(person=>'<article class="friend-card">'+friendAvatarMarkup(person)+'<div class="friend-copy"><strong>'+escapeHTML(person.display_name||person.username)+'</strong><span>@'+escapeHTML(person.username)+'</span><small>Jogador DARK LOGIN</small></div><div class="friend-card-actions"><button type="button" class="button button-outline" data-follow-user="'+escapeHTML(person.username)+'">Seguir</button><button type="button" class="button button-quiet" data-search-friend="'+escapeHTML(person.username)+'">Adicionar amigo</button></div></article>').join("");
+ }catch(error){host.hidden=false;list.innerHTML='<p class="friends-empty">Busca de pessoas indisponível: '+escapeHTML(error.message)+'</p>';}
+}
+function schedulePeopleSearch(query){
+ clearTimeout(state.peopleSearchTimer);state.peopleSearchTimer=setTimeout(()=>searchPeople(query),260);
 }
 async function submitFriendRequest(event){
  event.preventDefault();
@@ -154,13 +197,15 @@ async function runFriendAction(action,username,button){
   accept:["/api/friends/respond",{username,action:"accept"}],
   decline:["/api/friends/respond",{username,action:"decline"}],
   cancel:["/api/friends/cancel",{username}],
-  remove:["/api/friends/remove",{username}]
+  remove:["/api/friends/remove",{username}],
+  follow:["/api/social/follow",{username}],
+  unfollow:["/api/social/unfollow",{username}]
  };
  const route=routes[action];if(!route)return;
  button.disabled=true;
  try{
   await api(route[0],{method:"POST",body:JSON.stringify(route[1])});
-  notify(action==="accept"?"Solicitação aceita.":action==="remove"?"Amigo removido.":action==="cancel"?"Solicitação cancelada.":"Solicitação recusada.");
+  notify(action==="accept"?"Solicitação aceita.":action==="remove"?"Amigo removido.":action==="cancel"?"Solicitação cancelada.":action==="follow"?"Agora você está seguindo @"+username+".":action==="unfollow"?"Você deixou de seguir @"+username+".":"Solicitação recusada.");
   await loadFriends();
  }catch(error){notify(error.message||"Não foi possível atualizar a lista.",true);button.disabled=false;}
 }
@@ -485,8 +530,10 @@ function init(){
   $("#friends-signin")?.addEventListener("click",()=>openAuth("login"));
   $("#friend-request-form")?.addEventListener("submit",submitFriendRequest);
   $("#friends-refresh")?.addEventListener("click",loadFriends);
+  $("#follow-user-form")?.addEventListener("submit",submitFollowRequest);
   $("#friends-tabs")?.addEventListener("click",event=>{const button=event.target.closest("[data-friends-tab]");if(button)switchFriendsTab(button.dataset.friendsTab);});
   $("#home-friends-carousel")?.addEventListener("click",event=>{if(event.target.closest("[data-home-friends-open]"))setView("friends");});
+  $("#global-people-results")?.addEventListener("click",event=>{const follow=event.target.closest("[data-follow-user]");if(follow)followSearchResult(follow.dataset.followUser,follow);const friend=event.target.closest("[data-search-friend]");if(friend){setView("friends");$("#friend-username").value=friend.dataset.searchFriend;$("#friend-username")?.focus();}});
   $("#sidebar-toggle")?.addEventListener("click",()=>{document.body.classList.toggle("sidebar-collapsed");const expanded=!document.body.classList.contains("sidebar-collapsed");$("#sidebar-toggle").setAttribute("aria-expanded",String(expanded));$("#sidebar-toggle").setAttribute("aria-label",expanded?"Recolher menu":"Expandir menu");});
   $("#notification-button")?.addEventListener("click",()=>{setView("friends");switchFriendsTab("requests");});
   $("#settings-shortcut")?.addEventListener("click",()=>setView("profile"));
@@ -496,8 +543,8 @@ function init(){
 
  // Pesquisa e catálogo
  $("#search-shortcut")?.addEventListener("click",()=>{setView("discover");$("#catalog-search")?.focus();});
- $("#top-search")?.addEventListener("keydown",e=>{if(e.key==="Enter"){state.globalSearch=e.currentTarget.value;setView("discover");if($("#catalog-search"))$("#catalog-search").value=state.globalSearch;renderCatalog();}});
- $("#catalog-search")?.addEventListener("input",()=>{state.globalSearch="";renderCatalog();});
+ $("#top-search")?.addEventListener("keydown",e=>{if(e.key==="Enter"){state.globalSearch=e.currentTarget.value;setView("discover");if($("#catalog-search"))$("#catalog-search").value=state.globalSearch;renderCatalog();schedulePeopleSearch(state.globalSearch);}});
+ $("#catalog-search")?.addEventListener("input",()=>{state.globalSearch="";renderCatalog();schedulePeopleSearch($("#catalog-search")?.value||"");});
  $("#catalog-filters")?.addEventListener("click",e=>{const b=e.target.closest("[data-filter]");if(!b)return;state.filter=b.dataset.filter;$$("[data-filter]").forEach(x=>x.classList.toggle("selected",x===b));renderCatalog();});
  $("#game-favorite")?.addEventListener("click",()=>{if(!state.selectedGame)return;const key=state.selectedGame.slug||state.selectedGame.id;const list=favorites();const next=list.includes(key)?list.filter(x=>x!==key):list.concat(key);state.remoteFavorites=null;saveFavorites(next);$("#game-favorite").textContent=next.includes(key)?"★ Favoritado":"☆ Favoritar";renderProfileCollections();});
  $("#game-coming-soon")?.addEventListener("click",()=>{if($("#game-coming-soon").dataset.launch==="darkdoors"){rememberRecentGame("darkdoors");window.location.href="./darkdoors/index.html";}});
