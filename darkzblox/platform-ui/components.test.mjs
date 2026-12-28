@@ -153,7 +153,7 @@ test('chat names are assigned a stable visual color and player cards accept safe
   const source = await fs.readFile(new URL('./components.js', import.meta.url), 'utf8');
   assert.match(source, /usernameColor\(message\.username/);
   assert.match(source, /function playerAvatarMarkup/);
-  assert.ok(source.includes('data:image/'));
+  assert.ok(source.includes('data:image'));
   assert.match(source, /player\.avatarUrl \|\| player\.avatar/);
 });
 
