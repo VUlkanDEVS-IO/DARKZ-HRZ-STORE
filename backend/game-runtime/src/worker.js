@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { LuauState } from "luau-web";
-import { authenticateDarkLoginSession, sha256Base64Url } from "./auth-contract.mjs";
+import { authenticateDarkLoginSession } from "./auth-contract.mjs";
 import { issueOneTimeTicket, consumeOneTimeTicket } from "./ticket-contract.mjs";
 import { parseAvatarLoadout, DEFAULT_AVATAR_LOADOUT } from "./platform-core.mjs";
 import {
