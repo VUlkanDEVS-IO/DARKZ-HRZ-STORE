@@ -433,6 +433,15 @@ export class DarkzGameRoom extends DurableObject {
       this.broadcast({ type: "player_ready", playerId: player.userId, players: this.publicPlayers() });
       return;
     }
+    if (message.type === "respawn") {
+      // Client requests a reset; only this room server chooses the spawn coordinates.
+      player.position = { x: 0, y: 0, z: 0 };
+      player.velocityY = 0;
+      player.lastInputAt = Date.now();
+      socket.serializeAttachment(player);
+      this.broadcast({ type: "state", players: this.publicPlayers() });
+      return;
+    }
     if (message.type === "chat") {
       this.broadcast({ type: "chat", playerId: player.userId, username: player.username, body: message.body, time: Date.now() });
       return;

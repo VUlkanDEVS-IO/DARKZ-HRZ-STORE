@@ -29,6 +29,18 @@ test("movement is server calculated and bounded; client cannot submit coordinate
   assert.equal(Object.hasOwn(player.position, "teleport"), false);
 });
 
+test("12 Hz movement replication integrates one full tick instead of dropping 40% of travel", () => {
+  const player = { position: { x: 0, y: 0, z: 0 }, velocityY: 0, lastInputAt: 1000 };
+  const result = applyAuthoritativeInput(player, { axisX: 1, axisZ: 0, jump: false }, 1000 + 1000 / 12);
+  assert.ok(result.x > 0.49 && result.x < 0.51, JSON.stringify(result));
+  assert.equal(result.z, 0);
+});
+
+test("respawn requests do not accept client-selected coordinates", () => {
+  assert.equal(parseClientMessage(JSON.stringify({ type: "respawn" })).ok, true);
+  assert.equal(parseClientMessage(JSON.stringify({ type: "respawn", x: 99, position: { x: 99 } })).error, "invalid_respawn");
+});
+
 test("rate window enforces per-socket message limits", () => {
   const player = {};
   for (let i = 0; i < 30; i++) assert.equal(updateRateWindow(player, 1000), true);

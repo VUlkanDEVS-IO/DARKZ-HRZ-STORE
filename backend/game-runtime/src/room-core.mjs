@@ -26,7 +26,7 @@ export const ROOM_LIMITS = Object.freeze({
   moveSpeed: 6,
   jumpSpeed: 7,
   gravity: 18,
-  maxDeltaSeconds: 0.05,
+  maxDeltaSeconds: 1 / 12,
 });
 
 export function parseClientMessage(raw) {
@@ -38,7 +38,7 @@ export function parseClientMessage(raw) {
   if (!value || typeof value !== "object" || Array.isArray(value) || typeof value.type !== "string") {
     return { ok: false, error: "invalid_message" };
   }
-  if (!["ping", "ready", "input", "chat", "script"].includes(value.type)) {
+  if (!["ping", "ready", "input", "respawn", "chat", "script"].includes(value.type)) {
     return { ok: false, error: "unsupported_message" };
   }
   if (value.type === "script") {
@@ -49,6 +49,9 @@ export function parseClientMessage(raw) {
     if (new TextEncoder().encode(payload).byteLength > ROOM_LIMITS.maxCustomPayloadBytes) {
       return { ok: false, error: "custom_payload_too_large" };
     }
+  }
+  if (value.type === "respawn" && Object.keys(value).some(key => key !== "type")) {
+    return { ok: false, error: "invalid_respawn" };
   }
   if (value.type === "chat") {
     const body = filterChatText(value.body);
