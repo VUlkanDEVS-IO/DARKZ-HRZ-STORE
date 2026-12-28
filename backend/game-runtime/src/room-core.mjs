@@ -9,7 +9,7 @@ export function filterChatText(value) {
     .replace(/[\u0000-\u001f\u007f-\u009f]/g, " ")
     .replace(/\s+/g, " ").trim();
   for (const word of CHAT_PROFANITY) {
-    const escaped = word.replace(/[|\\{}()[\]^$+*?.]/g, "\\export const ROOM_LIMITS");
+    const escaped = word.replace(/[|\\{}()[\]^$+*?.]/g, character => "\\" + character);
     const pattern = new RegExp("(^|[^\\p{L}\\p{N}_])(" + escaped + ")(?=$|[^\\p{L}\\p{N}_])", "giu");
     body = body.replace(pattern, (_match, prefix, match) =>
       prefix + [...match].map(character => /\s/.test(character) ? character : "*").join("")
