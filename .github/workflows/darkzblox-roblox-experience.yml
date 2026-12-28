@@ -58,6 +58,7 @@ jobs:
         run: |
           node --test \
             darkzblox/portal.test.mjs \
+            darkzblox/portal-community.test.mjs \
             darkzblox/darkdoors/lobby-controller.test.mjs \
             darkzblox/platform-ui/components.test.mjs \
             shared/protocol/protocol.test.mjs \
