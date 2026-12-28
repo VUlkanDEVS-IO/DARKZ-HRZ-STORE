@@ -84,7 +84,10 @@ function friendAvatarMarkup(person){
 }
 function friendCardMarkup(person,action,label,meta){
  const username=String(person.username||"");
- return '<article class="friend-card">'+friendAvatarMarkup(person)+'<div class="friend-copy"><strong>'+escapeHTML(person.display_name||username)+'</strong><span>@'+escapeHTML(username)+'</span><small>'+escapeHTML(meta||"")+'</small></div><div class="friend-card-actions"><button class="button button-outline friend-action" type="button" data-friend-action="'+action+'" data-friend-username="'+escapeHTML(username)+'">'+label+'</button><button class="button button-quiet" type="button" data-direct-message="'+escapeHTML(username)+'" '+(!ONLINE||!state.profile?'disabled':'')+'>Mensagem</button></div></article>';
+ const messageButton=action==="remove"&&ONLINE&&state.profile
+  ?'<button class="button button-quiet" type="button" data-direct-message="'+escapeHTML(username)+'">Mensagem</button>'
+  :"";
+ return '<article class="friend-card">'+friendAvatarMarkup(person)+'<div class="friend-copy"><strong>'+escapeHTML(person.display_name||username)+'</strong><span>@'+escapeHTML(username)+'</span><small>'+escapeHTML(meta||"")+'</small></div><div class="friend-card-actions"><button class="button button-outline friend-action" type="button" data-friend-action="'+action+'" data-friend-username="'+escapeHTML(username)+'">'+label+'</button>'+messageButton+'</div></article>';
 }
 function switchFriendsTab(tab){
  const allowed=["friends","following","followers","requests"],target=allowed.includes(tab)?tab:"friends";
