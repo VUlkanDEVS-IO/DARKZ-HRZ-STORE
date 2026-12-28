@@ -115,3 +115,15 @@
 .dz-player-actions .dz-action { min-height:30px; padding:0 8px; font-size:11px; }
 .dz-player-actions .dz-action:disabled { opacity:.4; cursor:not-allowed; }
 #platform-ui-root[data-device="r36s"] .dz-player-actions .dz-action { min-height:36px; font-size:13px; }
+
+
+/* Folded chat: keep only lightweight message text visible until hover/open. */
+.dz-chat:not(.is-open) { opacity: .48; background: transparent; border-color: transparent; }
+.dz-chat:not(.is-open) .dz-chat-head,
+.dz-chat:not(.is-open) .dz-chat-form { display: none; }
+.dz-chat:not(.is-open):hover { opacity: 1; }
+.dz-player-avatar img { display:block; width:100%; height:100%; object-fit:cover; border-radius:inherit; }
+#platform-ui-root[data-device="r36s"] .dz-chat:not(.is-open) { opacity: .72; }
+#platform-ui-root[data-device="r36s"] .dz-chat-messages { font-size: 15px; }
+#platform-ui-root[data-device="r36s"] .dz-chat-form input { height: 42px; font-size: 15px; }
+#platform-ui-root[data-device="r36s"] .dz-chat-form button { width: 42px; height: 42px; }
