@@ -16,11 +16,11 @@ const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll
 const state={profile:null,mode:"login",avatarFile:null,avatarPreview:"",avatarPreset:"",avatarColor:"#d8d1ff",selectedGame:null,filter:"all",studioStep:0,studioIdea:null,catalogItems:null,remoteFavorites:null,remoteProjects:null,friends:null,friendsBusy:false,friendsError:"",friendsTab:"friends",followApiError:"",peopleSearch:[],peopleSearchError:"",peopleSearchTimer:0,groups:[],selectedGroup:null,groupMessages:[],groupMembers:[],groupBusy:false,dmUsername:"",dmMessages:[],avatarChanged:false,toastTimer:0,globalSearch:""};
 const GAMES=[
 {id:"darkdoors",title:"DARKDOORS",creator:"@DarkzStudio",status:"Prototype 001 · Web Test",category:"Horror / Survival",filters:["Terror"],description:"Open numbered doors in a dark hotel, survive the entities, and hide before the lights begin to flicker.",tags:["Horror","Survival","Exploration"],art:"art-doors",cover:"./assets/covers/darkdoors.webp",mark:"DARKDOORS",sub:"DARK HOTEL"},
-{id:"zsaken",title:"ZSAKEN",creator:"@ShadowCore",status:"Em desenvolvimento",category:"Sobrevivência / Assimetria",filters:[],description:"Sobreviva a caçadores implacáveis em mapas sombrios usando habilidades, furtividade e trabalho em equipe.",tags:["Sobrevivência","Assimetria","Equipe"],art:"art-zsaken",mark:"ZSAKEN",sub:"CAÇADA SOMBRIA"},
-{id:"darkz-fruits",title:"DARKBLOX FRUITS",creator:"@OceanForge",status:"Em breve",category:"Aventura / RPG",filters:["Aventura"],description:"Navegue por ilhas, enfrente chefes e domine poderes misteriosos para subir de nível.",tags:["Aventura","RPG","Ilhas"],art:"art-fruits",mark:"DARKBLOX",sub:"FRUITS"},
-{id:"darkbrookhaven",title:"DARKBROOKHAVEN",creator:"@CityCraftAI",status:"Futuro lançamento",category:"Roleplay / Vida",filters:["Roleplay"],description:"Explore a cidade, escolha casas e veículos e crie histórias com outros jogadores.",tags:["Roleplay","Cidade","Vida"],art:"art-brook",mark:"DARKBROOK",sub:"CITY LIFE"},
-{id:"shadow-murder",title:"SHADOW MURDER",creator:"@NightBlade",status:"Em breve",category:"Mistério / Ação",filters:["Mistério"],description:"Descubra quem é o assassino antes que seja tarde ou proteja os inocentes em rodadas rápidas.",tags:["Mistério","Ação","Rodadas"],art:"art-murder",mark:"SHADOW",sub:"MURDER"},
-{id:"dark-tower",title:"DARK TOWER",creator:"@ObbyLab",status:"Futuro lançamento",category:"Obby / Parkour",filters:["Obby"],description:"Escale torres cheias de obstáculos e armadilhas sem checkpoints antes que o tempo acabe.",tags:["Obby","Parkour","Desafio"],art:"art-tower",mark:"DARK TOWER",sub:"NO CHECKPOINTS"}
+{id:"zsaken",title:"ZSAKEN",creator:"@ShadowCore",status:"Em desenvolvimento",category:"Sobrevivência / Assimetria",filters:[],description:"Sobreviva a caçadores implacáveis em mapas sombrios usando habilidades, furtividade e trabalho em equipe.",tags:["Sobrevivência","Assimetria","Equipe"],cover:"./assets/covers/zsaken.svg",art:"art-zsaken",mark:"ZSAKEN",sub:"CAÇADA SOMBRIA"},
+{id:"darkz-fruits",title:"DARKBLOX FRUITS",creator:"@OceanForge",status:"Em breve",category:"Aventura / RPG",filters:["Aventura"],description:"Navegue por ilhas, enfrente chefes e domine poderes misteriosos para subir de nível.",tags:["Aventura","RPG","Ilhas"],cover:"./assets/covers/darkblox-fruits.svg",art:"art-fruits",mark:"DARKBLOX",sub:"FRUITS"},
+{id:"darkbrookhaven",title:"DARKBROOKHAVEN",creator:"@CityCraftAI",status:"Futuro lançamento",category:"Roleplay / Vida",filters:["Roleplay"],description:"Explore a cidade, escolha casas e veículos e crie histórias com outros jogadores.",tags:["Roleplay","Cidade","Vida"],cover:"./assets/covers/darkbrookhaven.svg",art:"art-brook",mark:"DARKBROOK",sub:"CITY LIFE"},
+{id:"shadow-murder",title:"SHADOW MURDER",creator:"@NightBlade",status:"Em breve",category:"Mistério / Ação",filters:["Mistério"],description:"Descubra quem é o assassino antes que seja tarde ou proteja os inocentes em rodadas rápidas.",tags:["Mistério","Ação","Rodadas"],cover:"./assets/covers/shadow-murder.svg",art:"art-murder",mark:"SHADOW",sub:"MURDER"},
+{id:"dark-tower",title:"DARK TOWER",creator:"@ObbyLab",status:"Futuro lançamento",category:"Obby / Parkour",filters:["Obby"],description:"Escale torres cheias de obstáculos e armadilhas sem checkpoints antes que o tempo acabe.",tags:["Obby","Parkour","Desafio"],cover:"./assets/covers/dark-tower.svg",art:"art-tower",mark:"DARK TOWER",sub:"NO CHECKPOINTS"}
 ];
 function parse(v){try{return v?JSON.parse(v):null;}catch(_){return null;}}
 function demoProfile(){return parse(localStorage.getItem(PROFILE_KEY));}
@@ -48,8 +48,8 @@ async function passwordHash(password,saltHex){if(!window.crypto?.subtle)throw ne
 function mapCatalogItem(x){
  const map={"darkdoors":"art-doors","zsaken":"art-zsaken","darkblox-fruits":"art-fruits","darkbrookhaven":"art-brook","shadow-murder":"art-murder","dark-tower":"art-tower"};
  const slug=String(x.slug||"");
- const covers={"darkdoors":"./assets/covers/darkdoors.webp"};
- return {...x,id:slug,slug,art:map[slug]||"art-custom",cover:covers[slug]||"",mark:x.title,sub:"DARKZ ORIGINAL"};
+ const covers={"darkdoors":"./assets/covers/darkdoors.webp","zsaken":"./assets/covers/zsaken.svg","darkblox-fruits":"./assets/covers/darkblox-fruits.svg","darkz-fruits":"./assets/covers/darkblox-fruits.svg","darkbrookhaven":"./assets/covers/darkbrookhaven.svg","shadow-murder":"./assets/covers/shadow-murder.svg","dark-tower":"./assets/covers/dark-tower.svg"};
+ return {...x,id:slug,slug,art:map[slug]||"art-custom",cover:covers[slug]||x.cover||"",mark:x.title,sub:"DARKZ ORIGINAL"};
 }
 function normalizeUser(u){
  const p=u||{};
@@ -468,6 +468,8 @@ function setView(name){
 function openAuth(mode){state.mode=mode||"login";renderAuth();const gate=$("#login-worlds");$("#auth-dialog").classList.toggle("login-required",!!gate&&!gate.hidden);showDialog($("#auth-dialog"));}
 function renderAuth(){
  const signup=state.mode==="signup";
+ $("#auth-birth-field").hidden=!signup;
+ $("#auth-gender-field").hidden=!signup;
  $("#auth-title").textContent=signup?"Criar conta DARKZBLOX":"Entrar no DARKZBLOX";
  $("#auth-intro").textContent=ONLINE
   ?(signup?"Crie seu usuário DARKZ para acessar seu perfil em todos os dispositivos.":"Entre com seu usuário e senha DARKZBLOX.")
@@ -557,7 +559,7 @@ async function logout(){
  try{if(ONLINE&&readSessionToken())await api("/api/auth/logout",{method:"POST",body:"{}"});}catch(_){}
  sessionStorage.removeItem(TOKEN_KEY);localStorage.removeItem(TOKEN_KEY);sessionStorage.removeItem(SESSION_KEY);localStorage.removeItem(SESSION_KEY);window.dispatchEvent(new Event("darkz:auth-changed"));
  state.profile=null;state.remoteFavorites=null;state.remoteProjects=null;
- renderAccount();$("#login-worlds").hidden=true;setView("home");
+ renderAccount();$("#login-worlds").hidden=false;$("#login-worlds").setAttribute("aria-hidden","false");setView("home");openAuth("login");
  notify("Sessão encerrada neste dispositivo.");
 }
 
@@ -655,6 +657,21 @@ function init(){
  $("#signup-open")?.addEventListener("click",()=>openAuth("signup"));
  $("#world-login-open")?.addEventListener("click",()=>openAuth("login"));
  $("#world-signup-open")?.addEventListener("click",()=>openAuth("signup"));
+ const continueAsGuest=()=>{
+  closeDialog("auth-dialog");
+  const gate=$("#login-worlds");
+  if(gate){gate.hidden=true;gate.setAttribute("aria-hidden","true");}
+  setView("home");
+  notify("Você está explorando como visitante. Entre para sincronizar seu perfil.");
+ };
+ $("#world-guest-open")?.addEventListener("click",continueAsGuest);
+ $("#auth-guest-open")?.addEventListener("click",continueAsGuest);
+ $("#auth-recovery")?.addEventListener("click",()=>notify("A recuperação de senha ainda não está disponível no servidor DARK LOGIN.",true));
+ $("#auth-email-code")?.addEventListener("click",()=>notify("Login por código de e-mail ainda não é oferecido pelo servidor DARK LOGIN.",true));
+ $("#auth-device-login")?.addEventListener("click",()=>notify("O login em outro dispositivo ainda não é oferecido pelo servidor DARK LOGIN.",true));
+ $("[data-auth-gender]").forEach(button=>button.addEventListener("click",()=>{
+  $("[data-auth-gender]").forEach(option=>{const selected=option===button;option.classList.toggle("selected",selected);option.setAttribute("aria-pressed",String(selected));});
+ }));
  $("#profile-signup")?.addEventListener("click",()=>openAuth("signup"));
  $("#auth-form")?.addEventListener("submit",submitAuth);
  $$("[data-auth-mode]").forEach(b=>b.addEventListener("click",()=>{state.mode=b.dataset.authMode;renderAuth();}));
@@ -710,7 +727,7 @@ function init(){
  loadCatalogFromServer();
  restoreSession().then(()=>{
   if(state.profile){$("#login-worlds").hidden=true;setView("home");loadFriends();if(ONLINE)loadServerCollections();renderHomeRows();}
-  else{$("#login-worlds").hidden=false;$("#login-worlds").setAttribute("aria-hidden","false");}
+  else{$("#login-worlds").hidden=false;$("#login-worlds").setAttribute("aria-hidden","false");openAuth("login");}
  }).catch(()=>{state.profile=null;$("#login-worlds").hidden=false;openAuth("login");});
 }
 document.addEventListener("DOMContentLoaded",init);
