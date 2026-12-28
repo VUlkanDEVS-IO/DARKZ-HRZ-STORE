@@ -173,3 +173,13 @@ test('Kenney ZIP importer rejects Windows drive paths as well as traversal', () 
   assert.match(importer, /drive_prefix/);
   assert.match(importer, /any\(":" in part for part in path\.parts\)/);
 });
+
+
+test('R36S persists camera sensitivity and volume under user:// between launches', () => {
+  assert.match(main, /const SETTINGS_PATH := "user:\/\/darkzblox\/settings\.cfg"/);
+  assert.match(main, /func _load_settings\(\)[\s\S]*?config\.load\(SETTINGS_PATH\)/);
+  assert.match(main, /func _save_settings\(\)[\s\S]*?set_value\("controls", "camera_sensitivity"/);
+  assert.match(main, /set_value\("audio", "volume"/);
+  assert.match(main, /config\.save\(SETTINGS_PATH\)/);
+  assert.match(main, /camera_slider\.value_changed\.connect\(_set_camera_sensitivity\)/);
+});
