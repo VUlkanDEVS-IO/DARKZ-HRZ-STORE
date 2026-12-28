@@ -8,13 +8,14 @@ const ONLINE=/^https:\/\//i.test(API);
 const PROFILE_KEY=cfg.DEMO_PROFILE_STORAGE_KEY||"darkzblox.demo.profile.v1";
 const SESSION_KEY=cfg.DEMO_SESSION_STORAGE_KEY||"darkzblox.demo.session.v1";
 const TOKEN_KEY=cfg.API_TOKEN_STORAGE_KEY||"darkzblox.api.access.v1";
+function readSessionToken(){return localStorage.getItem(TOKEN_KEY)||sessionStorage.getItem(TOKEN_KEY)||"";}
 const USER_GAMES_KEY="darkzblox.user.games.v1";
 const FAV_KEY="darkzblox.favorites.v1";
 const MAX_AVATAR=Number(cfg.MAX_LOCAL_AVATAR_BYTES||716800);
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
 const state={profile:null,mode:"login",avatarFile:null,avatarPreview:"",avatarPreset:"",avatarColor:"#d8d1ff",selectedGame:null,filter:"all",studioStep:0,studioIdea:null,catalogItems:null,remoteFavorites:null,remoteProjects:null,friends:null,friendsBusy:false,friendsError:"",friendsTab:"friends",followApiError:"",peopleSearch:[],peopleSearchError:"",peopleSearchTimer:0,groups:[],selectedGroup:null,groupMessages:[],groupMembers:[],groupBusy:false,dmUsername:"",dmMessages:[],avatarChanged:false,toastTimer:0,globalSearch:""};
 const GAMES=[
-{id:"darkdoors",title:"DARKDOORS",creator:"@DarkzStudio",status:"Protótipo 001 · teste web",category:"Terror / Sobrevivência",filters:["Terror"],description:"Abra portas numeradas em um hotel escuro, sobreviva a entidades e esconda-se antes que as luzes pisquem.",tags:["Terror","Sobrevivência","Exploração"],art:"art-doors",mark:"DARKDOORS",sub:"HOTEL SOMBRIO"},
+{id:"darkdoors",title:"DARKDOORS",creator:"@DarkzStudio",status:"Prototype 001 · Web Test",category:"Horror / Survival",filters:["Terror"],description:"Open numbered doors in a dark hotel, survive the entities, and hide before the lights begin to flicker.",tags:["Horror","Survival","Exploration"],art:"art-doors",cover:"./assets/covers/darkdoors.webp",mark:"DARKDOORS",sub:"DARK HOTEL"},
 {id:"zsaken",title:"ZSAKEN",creator:"@ShadowCore",status:"Em desenvolvimento",category:"Sobrevivência / Assimetria",filters:[],description:"Sobreviva a caçadores implacáveis em mapas sombrios usando habilidades, furtividade e trabalho em equipe.",tags:["Sobrevivência","Assimetria","Equipe"],art:"art-zsaken",mark:"ZSAKEN",sub:"CAÇADA SOMBRIA"},
 {id:"darkz-fruits",title:"DARKBLOX FRUITS",creator:"@OceanForge",status:"Em breve",category:"Aventura / RPG",filters:["Aventura"],description:"Navegue por ilhas, enfrente chefes e domine poderes misteriosos para subir de nível.",tags:["Aventura","RPG","Ilhas"],art:"art-fruits",mark:"DARKBLOX",sub:"FRUITS"},
 {id:"darkbrookhaven",title:"DARKBROOKHAVEN",creator:"@CityCraftAI",status:"Futuro lançamento",category:"Roleplay / Vida",filters:["Roleplay"],description:"Explore a cidade, escolha casas e veículos e crie histórias com outros jogadores.",tags:["Roleplay","Cidade","Vida"],art:"art-brook",mark:"DARKBROOK",sub:"CITY LIFE"},
@@ -23,7 +24,7 @@ const GAMES=[
 ];
 function parse(v){try{return v?JSON.parse(v):null;}catch(_){return null;}}
 function demoProfile(){return parse(localStorage.getItem(PROFILE_KEY));}
-function saveDemo(p){localStorage.setItem(PROFILE_KEY,JSON.stringify(p));sessionStorage.setItem(SESSION_KEY,"1");}
+function saveDemo(p){localStorage.setItem(PROFILE_KEY,JSON.stringify(p));localStorage.setItem(SESSION_KEY,"1");sessionStorage.setItem(SESSION_KEY,"1");}
 function userGames(){return parse(localStorage.getItem(USER_GAMES_KEY))||[];}
 function saveUserGames(a){localStorage.setItem(USER_GAMES_KEY,JSON.stringify(a));}
 function favorites(){return Array.isArray(state.remoteFavorites)?state.remoteFavorites:(parse(localStorage.getItem(FAV_KEY))||[]);}
@@ -41,12 +42,14 @@ function avatar(el,p,cls){
 function notify(msg,error){const el=$("#toast");if(!el)return;el.textContent=msg;el.className="toast show"+(error?" toast-error":"");clearTimeout(state.toastTimer);state.toastTimer=setTimeout(()=>el.classList.remove("show"),3600);}
 function showDialog(el){if(el?.showModal)el.showModal();else el?.setAttribute("open","");}
 function closeDialog(id){const el=document.getElementById(id);if(el?.close)el.close();else el?.removeAttribute("open");}
-function api(path,options={}){if(!ONLINE)return Promise.reject(new Error("A API DARKZ não está configurada."));const headers=new Headers(options.headers||{});if(!(options.body instanceof FormData))headers.set("Content-Type","application/json");const token=sessionStorage.getItem(TOKEN_KEY);if(token)headers.set("Authorization","Bearer "+token);return fetch(API+path,{...options,headers}).then(async r=>{const data=r.status===204?{}:await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.message||data.error||"Erro da API ("+r.status+")");return data;});}
+function api(path,options={}){if(!ONLINE)return Promise.reject(new Error("A API DARKZ não está configurada."));const headers=new Headers(options.headers||{});if(!(options.body instanceof FormData))headers.set("Content-Type","application/json");const token=readSessionToken();if(token)headers.set("Authorization","Bearer "+token);return fetch(API+path,{...options,headers}).then(async r=>{const data=r.status===204?{}:await r.json().catch(()=>({}));if(!r.ok){const error=new Error(data.message||data.error||"API error ("+r.status+")");error.status=r.status;throw error;}return data;});}
 async function passwordHash(password,saltHex){if(!window.crypto?.subtle)throw new Error("Este navegador não oferece hash seguro para a senha local. Use um navegador atualizado em HTTPS.");const toHex=a=>Array.from(a).map(x=>x.toString(16).padStart(2,"0")).join("");const fromHex=s=>new Uint8Array((s.match(/.{2}/g)||[]).map(x=>parseInt(x,16)));const salt=saltHex?fromHex(saltHex):crypto.getRandomValues(new Uint8Array(16));const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:120000,hash:"SHA-256"},key,256);return toHex(salt)+"$"+toHex(new Uint8Array(bits));}
 
 function mapCatalogItem(x){
  const map={"darkdoors":"art-doors","zsaken":"art-zsaken","darkblox-fruits":"art-fruits","darkbrookhaven":"art-brook","shadow-murder":"art-murder","dark-tower":"art-tower"};
- return {...x,id:x.slug,slug:x.slug,art:map[x.slug]||"art-custom",mark:x.title,sub:"DARKZ ORIGINAL"};
+ const slug=String(x.slug||"");
+ const covers={"darkdoors":"./assets/covers/darkdoors.webp"};
+ return {...x,id:slug,slug,art:map[slug]||"art-custom",cover:covers[slug]||"",mark:x.title,sub:"DARKZ ORIGINAL"};
 }
 function normalizeUser(u){
  const p=u||{};
@@ -338,7 +341,7 @@ async function runFriendAction(action,username,button){
  }catch(error){notify(error.message||"Não foi possível atualizar a lista.",true);button.disabled=false;}
 }
 function allGames(){return Array.isArray(state.catalogItems)?state.catalogItems:GAMES.concat(userGames());}
-function artMarkup(g,extraClass=""){return '<div class="game-art '+escapeHTML(g.art||"art-custom")+' '+escapeHTML(extraClass)+'"><b>'+escapeHTML(g.mark||g.title)+'</b><small>'+escapeHTML(g.sub||"DARKZ ORIGINAL")+'</small></div>';}
+function artMarkup(g,extraClass=""){const cover=g.cover?'<img class="game-cover-image" src="'+escapeHTML(g.cover)+'" alt="'+escapeHTML(g.title||"Experience cover")+'" loading="lazy" decoding="async">':"";const label=g.cover?'<span class="cover-status-chip">'+escapeHTML(g.status||"DARKZ ORIGINAL")+'</span>':'<b>'+escapeHTML(g.mark||g.title)+'</b><small>'+escapeHTML(g.sub||"DARKZ ORIGINAL")+'</small>';return '<div class="game-art '+escapeHTML(g.art||"art-custom")+' '+escapeHTML(extraClass)+(g.cover?" has-cover":"")+'">'+cover+label+'</div>';}
 function numberLabel(value){const number=Number(value);return Number.isFinite(number)&&value!==null&&value!==""?new Intl.NumberFormat("pt-BR",{notation:number>=10000?"compact":"standard",maximumFractionDigits:1}).format(number):"—";}
 function experienceMetricsMarkup(g){
  const parts=[];
@@ -354,11 +357,11 @@ function recentGameIds(){const list=parse(localStorage.getItem("darkzblox.recent
 function rememberRecentGame(id){const next=[String(id),...recentGameIds().filter(item=>item!==String(id))].slice(0,12);try{localStorage.setItem("darkzblox.recent-games.v1",JSON.stringify(next));}catch{}}
 function renderHomeFriends(){
  const host=$("#home-friends-carousel");if(!host)return;
- const people=state.friends?.friends||[];
+ const people=state.friends?.friends||[];const count=$("#home-friends-count");if(count)count.textContent=people.length?"("+people.length+")":"";
  if(!state.profile){host.innerHTML='<div class="friends-carousel-empty"><span>Entre na sua conta DARK LOGIN para ver amigos e suas atividades.</span><button class="button button-outline" type="button" data-home-friends-signin>Entrar</button></div>';host.querySelector("[data-home-friends-signin]")?.addEventListener("click",()=>openAuth("login"));return;}
  if(state.friendsBusy&&!state.friends){host.innerHTML='<p class="muted">Carregando sua comunidade…</p>';return;}
- if(!people.length){host.innerHTML='<div class="friends-carousel-empty"><span>Você ainda não tem amigos adicionados. Encontre jogadores para montar sua comunidade.</span><button class="button button-outline" type="button" data-home-friends-open>Encontrar amigos</button></div>';host.querySelector("[data-home-friends-open]")?.addEventListener("click",()=>setView("friends"));return;}
- host.innerHTML=people.map(person=>{
+ if(!people.length){host.innerHTML='<button type="button" class="friend-carousel-card add-friend-card" data-home-add-friend><span class="friend-carousel-avatar add-friend-avatar"><b>+</b></span><strong class="friend-carousel-name">Add Friend</strong><small class="friend-carousel-meta">Find players</small></button><div class="friends-carousel-empty">You have no friends yet. Find players to start your community.</div>';return;}
+ host.innerHTML='<button type="button" class="friend-carousel-card add-friend-card" data-home-add-friend><span class="friend-carousel-avatar add-friend-avatar"><b>+</b></span><strong class="friend-carousel-name">Add Friend</strong><small class="friend-carousel-meta">Find players</small></button>'+people.map(person=>{
   const raw=String(person.avatar||"");
   const safe=/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(raw)?raw:"";
   const image=safe?'<img src="'+escapeHTML(safe)+'" alt="" loading="lazy">':'<span class="avatar-fallback">'+escapeHTML(initials({username:person.username,displayName:person.display_name}))+'</span>';
@@ -369,13 +372,13 @@ function renderHomeRows(){
  const games=allGames().filter(g=>!String(g.id).startsWith("user-")||g.listed);
  const continueGames=getRecentExperiences(recentGameIds(),games);
  const recentHost=$("#home-continue-grid");
- if(recentHost)recentHost.innerHTML=continueGames.length?continueGames.map(cardMarkup).join(""):'<div class="friends-carousel-empty">As experiências que você abrir aparecerão aqui. Escolha um jogo do catálogo para começar.</div>';
+ if(recentHost)recentHost.innerHTML=continueGames.map(cardMarkup).join("");const continueSection=$("#home-continue-section");if(continueSection)continueSection.hidden=!continueGames.length;
  const recommended=$("#home-recommended-grid");
  if(recommended)recommended.innerHTML=games.slice(0,8).map(cardMarkup).join("");
- const trending=$("#home-trending-grid");
+ const ratedGames=games.filter(g=>g.likePercent!==undefined&&g.likePercent!==null&&Number.isFinite(Number(g.likePercent))).sort((a,b)=>Number(b.likePercent)-Number(a.likePercent)).slice(0,8);const ratedHost=$("#home-rated-grid");if(ratedHost)ratedHost.innerHTML=ratedGames.map(cardMarkup).join("");const ratedSection=$("#home-rated-section");if(ratedSection)ratedSection.hidden=!ratedGames.length;const favoriteGames=games.filter(g=>favorites().includes(g.slug||g.id));const favoritesHost=$("#home-favorites-grid");if(favoritesHost)favoritesHost.innerHTML=favoriteGames.map(cardMarkup).join("");const favoritesSection=$("#home-favorites-section");if(favoritesSection)favoritesSection.hidden=!favoriteGames.length;const trending=$("#home-trending-grid");
  if(trending){
   const measured=games.filter(g=>g.activePlayers!==undefined&&g.activePlayers!==null&&Number.isFinite(Number(g.activePlayers))).sort((a,b)=>Number(b.activePlayers)-Number(a.activePlayers)).slice(0,8);
-  trending.innerHTML=measured.length?measured.map(cardMarkup).join(""):'<div class="friends-carousel-empty">Ainda não há métricas públicas de jogadores para calcular tendências. Os números não serão estimados ou inventados.</div>';
+  trending.innerHTML=measured.map(cardMarkup).join("");const trendingSection=$("#home-trending-section");if(trendingSection)trendingSection.hidden=!measured.length;
  }
  bindGameCards();
 }
@@ -453,8 +456,8 @@ function renderAccount(){
  renderProfile();renderHomeFriends();
 }
 function setView(name){
- const aliases={experiences:"discover",avatar:"profile",store:"profile",messages:"friends"};
- const allowed=["home","discover","friends","groups","creators","profile","library"],target=allowed.includes(aliases[name]||name)?(aliases[name]||name):"home";
+ const aliases={experiences:"discover",store:"avatar",messages:"friends"};
+ const allowed=["home","discover","friends","groups","creators","profile","avatar","library"],target=allowed.includes(aliases[name]||name)?(aliases[name]||name):"home";
  $$(".view").forEach(el=>{const on=el.id==="view-"+target;el.hidden=!on;el.classList.toggle("active",on);});
  $$(".nav-link,.side-link").forEach(el=>el.classList.toggle("active",el.dataset.viewTarget===target));
  if($("#account-dropdown"))$("#account-dropdown").hidden=true;
@@ -509,7 +512,7 @@ async function submitAuth(e){
    const signup=state.mode==="signup";
    const result=await api(signup?"/api/auth/register":"/api/auth/login",{method:"POST",body:JSON.stringify({username,password})});
    if(!result.token||!result.user)throw new Error("DARK LOGIN não retornou token e usuário.");
-   sessionStorage.setItem(TOKEN_KEY,result.token);
+   localStorage.setItem(TOKEN_KEY,result.token);sessionStorage.setItem(TOKEN_KEY,result.token);window.dispatchEvent(new Event("darkz:auth-changed"));
    state.profile=normalizeUser(result.user);
    if(signup){
     const profile=await api("/api/profile/update",{method:"POST",body:JSON.stringify({username,display_name:displayName,bio:"",avatar_preset:"shadow"})});
@@ -539,21 +542,22 @@ async function submitAuth(e){
 }
 
 async function restoreSession(){
- if(ONLINE&&sessionStorage.getItem(TOKEN_KEY)){
+ if(ONLINE&&readSessionToken()){
+  try{if(!sessionStorage.getItem(TOKEN_KEY))sessionStorage.setItem(TOKEN_KEY,readSessionToken());}catch{}
   try{
    const r=await api("/api/auth/me");
    if(!r.authenticated||!r.user)throw new Error("Sessão inválida.");
    state.profile=normalizeUser(r.user);
    await loadServerCollections();
-  }catch(_){sessionStorage.removeItem(TOKEN_KEY);state.profile=null;}
- }else if(!ONLINE&&sessionStorage.getItem(SESSION_KEY)==="1")state.profile=demoProfile();
+  }catch(error){state.profile=null;if(error.status===401||error.status===403){sessionStorage.removeItem(TOKEN_KEY);localStorage.removeItem(TOKEN_KEY);}else{notify("Could not verify your session right now. Your saved session will be checked again next time.",true);}}
+ }else if(!ONLINE&&(localStorage.getItem(SESSION_KEY)==="1"||sessionStorage.getItem(SESSION_KEY)==="1"))state.profile=demoProfile();
  renderAccount();
 }
 async function logout(){
- try{if(ONLINE&&sessionStorage.getItem(TOKEN_KEY))await api("/api/auth/logout",{method:"POST",body:"{}"});}catch(_){}
- sessionStorage.removeItem(TOKEN_KEY);sessionStorage.removeItem(SESSION_KEY);
+ try{if(ONLINE&&readSessionToken())await api("/api/auth/logout",{method:"POST",body:"{}"});}catch(_){}
+ sessionStorage.removeItem(TOKEN_KEY);localStorage.removeItem(TOKEN_KEY);sessionStorage.removeItem(SESSION_KEY);localStorage.removeItem(SESSION_KEY);window.dispatchEvent(new Event("darkz:auth-changed"));
  state.profile=null;state.remoteFavorites=null;state.remoteProjects=null;
- renderAccount();$("#login-worlds").hidden=false;setView("home");openAuth("login");
+ renderAccount();$("#login-worlds").hidden=true;setView("home");
  notify("Sessão encerrada neste dispositivo.");
 }
 
@@ -659,11 +663,11 @@ function init(){
   $("#friends-refresh")?.addEventListener("click",loadFriends);
   $("#follow-user-form")?.addEventListener("submit",submitFollowRequest);
   $("#friends-tabs")?.addEventListener("click",event=>{const button=event.target.closest("[data-friends-tab]");if(button)switchFriendsTab(button.dataset.friendsTab);});
-  $("#home-friends-carousel")?.addEventListener("click",event=>{if(event.target.closest("[data-home-friends-open]"))setView("friends");});
+  $("#home-friends-carousel")?.addEventListener("click",event=>{if(event.target.closest("[data-home-friends-open],[data-home-add-friend]"))setView("friends");});
   $("#global-people-results")?.addEventListener("click",event=>{const follow=event.target.closest("[data-follow-user]");if(follow)followSearchResult(follow.dataset.followUser,follow);const friend=event.target.closest("[data-search-friend]");if(friend){setView("friends");$("#friend-username").value=friend.dataset.searchFriend;$("#friend-username")?.focus();}});
   $("#sidebar-toggle")?.addEventListener("click",()=>{document.body.classList.toggle("sidebar-collapsed");const expanded=!document.body.classList.contains("sidebar-collapsed");$("#sidebar-toggle").setAttribute("aria-expanded",String(expanded));$("#sidebar-toggle").setAttribute("aria-label",expanded?"Recolher menu":"Expandir menu");});
   $("#notification-button")?.addEventListener("click",()=>{setView("friends");switchFriendsTab("requests");});
-  $("#settings-shortcut")?.addEventListener("click",()=>setView("profile"));
+  $("#settings-shortcut")?.addEventListener("click",()=>window.DARKZ_PREFERENCES?.openSettings?.());
   $("#view-friends")?.addEventListener("click",event=>{const message=event.target.closest("[data-direct-message]");if(message){openDirectMessage(message.dataset.directMessage);return;}const button=event.target.closest("[data-friend-action]");if(button)runFriendAction(button.dataset.friendAction,button.dataset.friendUsername,button);});
  $("#dm-form")?.addEventListener("submit",submitDirectMessage);
  $("#groups-signin")?.addEventListener("click",()=>openAuth("login"));
@@ -704,7 +708,7 @@ function init(){
  loadCatalogFromServer();
  restoreSession().then(()=>{
   if(state.profile){$("#login-worlds").hidden=true;setView("home");loadFriends();if(ONLINE)loadServerCollections();renderHomeRows();}
-  else{$("#login-worlds").hidden=false;setView("home");openAuth("login");}
+  else{$("#login-worlds").hidden=true;setView("home");}
  }).catch(()=>{state.profile=null;$("#login-worlds").hidden=false;openAuth("login");});
 }
 document.addEventListener("DOMContentLoaded",init);

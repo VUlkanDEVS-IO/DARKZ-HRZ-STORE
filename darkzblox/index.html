@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="en-US">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#191B1D"><meta name="description" content="DARKZBLOX — descubra experiências e acompanhe criadores.">
 <title>DARKZBLOX — Descubra. Crie. Jogue.</title>
-<link rel="icon" href="./favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="./styles.css?v=dark5">
-<script src="./config.js?v=darkz-api1"></script><script type="module" src="./app.js?v=dark16"></script>
+<link rel="icon" href="./favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="./styles.css?v=dark5"><link rel="stylesheet" href="./roblox-shell.css?v=roblox001">
+<script src="./localization.js?v=locale001"></script><script src="./preferences.js?v=prefs001"></script><script src="./covers.js?v=covers001"></script><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script><script src="./config.js?v=darkz-api1"></script><script type="module" src="./app.js?v=roblox001"></script><script type="module" src="./avatar-market.js?v=avatar001"></script>
 <link rel="stylesheet" href="./studio-launch.css?v=studio001">
 </head>
 <body>
-<div class="login-worlds" id="login-worlds" aria-hidden="true">
+<div class="login-worlds" id="login-worlds" aria-hidden="true" hidden>
 <div class="world-topbar"><a class="world-brand" href="#home"><b>D</b><span>DARKZ<span>BLOX</span></span></a><div class="world-links"><span>DESCOBRIR</span><span>CRIADORES</span><span>COMUNIDADE</span></div><div class="world-top-caption">UM UNIVERSO FEITO PELA COMUNIDADE</div></div>
 <div class="world-headline"><span>DESCUBRA SEU PRÓXIMO MUNDO</span><strong>Jogue. Crie.<br><em>Viva experiências.</em></strong><small>Uma plataforma para explorar mundos e encontrar sua comunidade.</small></div>
 <div class="world-gallery">
@@ -25,7 +25,7 @@
 <header class="topbar">
 <a class="brand" href="#home"><b class="brand-mark">D</b><span>DARKZ<span class="brand-light">BLOX</span></span></a>
 <button class="icon-button sidebar-toggle" id="sidebar-toggle" type="button" aria-label="Recolher menu" aria-expanded="true" title="Recolher menu">☰</button>
-<nav class="main-nav" aria-label="Principal"><button class="nav-link active" data-view-target="discover">Experiências</button><button class="nav-link" data-view-target="profile">Avatar / Loja</button><button class="nav-link" data-view-target="creators">Criar</button><a class="nav-link" href="./darkdoors/index.html">Lobby 3D</a></nav>
+<nav class="main-nav" aria-label="Principal"><button class="nav-link active" data-view-target="discover">Experiências</button><button class="nav-link" data-view-target="avatar">Avatar Shop</button><button class="nav-link" data-view-target="creators">Criar</button><a class="nav-link" href="./darkdoors/index.html">Lobby 3D</a></nav>
 <div class="header-search"><span aria-hidden="true">⌕</span><input id="top-search" type="search" placeholder="Buscar experiências, pessoas ou grupos" aria-label="Buscar experiências, pessoas ou grupos"></div>
 <div class="header-actions"><button class="icon-button" id="notification-button" type="button" aria-label="Notificações e solicitações" title="Notificações">♧</button><button class="icon-button" id="settings-shortcut" type="button" aria-label="Configurações" title="Configurações">⚙</button>
 <div class="guest-actions" id="guest-actions"><button class="button button-quiet" id="login-open">Entrar</button><button class="button button-dark" id="signup-open">Criar conta</button></div>
@@ -38,11 +38,12 @@
 
 <section class="view active" id="view-home">
 <div class="welcome-row"><div><span class="eyebrow">DARKZBLOX · INÍCIO</span><h1>Olá, <span id="welcome-name">jogador</span>!</h1><p>Encontre sua próxima experiência e veja o que sua comunidade está jogando.</p></div><button class="button button-outline welcome-avatar-shortcut" data-view-target="profile"><span class="avatar avatar-small" id="home-avatar"></span> Meu avatar</button></div>
-<section class="home-friends-section"><div class="section-heading"><div><span class="eyebrow">SUA COMUNIDADE</span><h2>Amigos</h2></div><button class="text-button" data-view-target="friends">Ver todos →</button></div><div class="friends-carousel" id="home-friends-carousel"><p class="muted">Entre para ver seus amigos e solicitações.</p></div></section>
-<section class="experience-row"><div class="section-heading"><div><span class="eyebrow">RETOME SUA AVENTURA</span><h2>Continuar Jogando</h2></div></div><div class="experience-grid horizontal-experiences" id="home-continue-grid"><p class="muted">As experiências que você abrir aparecerão aqui.</p></div></section>
+<section class="home-friends-section"><div class="section-heading"><div><span class="eyebrow">SUA COMUNIDADE</span><h2>Amigos <span id="home-friends-count"></span></h2></div><button class="text-button" data-view-target="friends">Ver todos →</button></div><div class="friends-carousel" id="home-friends-carousel"><p class="muted">Entre para ver seus amigos e solicitações.</p></div></section>
+<section class="experience-row" id="home-continue-section"><div class="section-heading"><div><span class="eyebrow">RETOME SUA AVENTURA</span><h2>Continuar Jogando</h2></div></div><div class="experience-grid horizontal-experiences" id="home-continue-grid"><p class="muted">As experiências que você abrir aparecerão aqui.</p></div></section>
 <section class="experience-row"><div class="section-heading"><div><span class="eyebrow">PARA DESCOBRIR</span><h2>Recomendados para Você</h2></div><button class="text-button" data-view-target="discover">Explorar catálogo →</button></div><div class="experience-grid horizontal-experiences" id="home-recommended-grid"></div></section>
-<section class="experience-row"><div class="section-heading"><div><span class="eyebrow">POPULARIDADE</span><h2>Em Alta</h2></div></div><div class="experience-grid horizontal-experiences" id="home-trending-grid"><p class="muted">As tendências serão exibidas quando as experiências publicarem métricas reais.</p></div></section>
-<div class="creator-cta"><div><b>DARKZ Studio</b><p>Crie mundos 3D, construa mapas e programe scripts Luau.</p></div><button class="button button-green" data-view-target="creators">Criar experiência</button></div>
+<section class="experience-row" id="home-trending-section"><div class="section-heading"><div><span class="eyebrow">POPULARIDADE</span><h2>Em Alta</h2></div></div><div class="experience-grid horizontal-experiences" id="home-trending-grid"><p class="muted">As tendências serão exibidas quando as experiências publicarem métricas reais.</p></div></section>
+<section class="experience-row" id="home-rated-section" hidden><div class="section-heading"><div><span class="eyebrow">TOP RATED</span><h2>Top Rated</h2></div></div><div class="experience-grid horizontal-experiences" id="home-rated-grid"></div></section>
+<section class="experience-row" id="home-favorites-section" hidden><div class="section-heading"><div><span class="eyebrow">YOUR FAVORITES</span><h2>Favorites</h2></div></div><div class="experience-grid horizontal-experiences" id="home-favorites-grid"></div></section><div class="creator-cta"><div><b>DARKZ Studio</b><p>Crie mundos 3D, construa mapas e programe scripts Luau.</p></div><button class="button button-green" data-view-target="creators">Criar experiência</button></div>
 </section>
 
 <section class="view" id="view-discover" hidden>
@@ -89,6 +90,48 @@
 <div class="studio-launch-card"><div class="studio-launch-visual"><div class="launch-grid"></div><div class="launch-cube"></div><span>WORLD EDITOR · LUAU</span></div><div class="studio-launch-copy"><span class="eyebrow">FERRAMENTAS DE CRIAÇÃO</span><h2>Seu mundo começa aqui.</h2><p>Editor 3D com Workspace, Explorer, propriedades, requisitos de servidor e cliente, scripts Luau e publicação de pacotes.</p><div class="studio-launch-features"><span>◆ Cena 3D editável</span><span>⌘ Scripts Luau</span><span>⇧ Cliente + Servidor</span></div><a class="button button-green button-large" href="./studio.html">Abrir DARKZ Studio <span>↗</span></a></div></div>
 </section>
 
+<section class="view avatar-shop-view" id="view-avatar" hidden>
+  <div class="avatar-shop-heading">
+    <div><span class="eyebrow">DARKZBLOX AVATAR SHOP</span><h1>Avatar Shop</h1><p>Browse looks and customize your character. Your live preview updates as you choose.</p></div>
+    <div class="avatar-shop-heading-actions"><span id="avatar-save-status" class="avatar-save-status">Changes are saved on this device</span><button class="button button-outline" id="avatar-reset" type="button">Reset Avatar</button></div>
+  </div>
+  <div class="avatar-shop-layout">
+    <section class="avatar-shop-catalog">
+      <div class="avatar-shop-tabs" role="tablist" aria-label="Avatar categories">
+        <button class="active" type="button" data-avatar-category="Recommended">Recommended</button>
+        <button type="button" data-avatar-category="Characters">Characters</button>
+        <button type="button" data-avatar-category="Outfits">Outfits</button>
+      </div>
+      <div class="avatar-catalog-heading"><h2 id="avatar-catalog-heading">Recommended for You</h2><span class="avatar-catalog-count">18 CC0 characters</span></div><label class="avatar-search"><span aria-hidden="true">âŒ•</span><input id="avatar-search" type="search" placeholder="Search avatars and outfits..." autocomplete="off"></label>
+      <div class="avatar-catalog-grid" id="avatar-catalog"></div>
+      <section class="avatar-customize">
+        <h2>Customize</h2>
+        <div class="avatar-control-group"><strong>Skin Tone</strong><div class="avatar-swatches">
+          <button type="button" data-skin-tone="#F1D4BD" style="--swatch:#F1D4BD" aria-label="Light skin"></button>
+          <button type="button" data-skin-tone="#E0B18C" style="--swatch:#E0B18C" aria-label="Warm skin"></button>
+          <button type="button" data-skin-tone="#C78F6B" style="--swatch:#C78F6B" aria-label="Medium skin"></button>
+          <button type="button" data-skin-tone="#A66F50" style="--swatch:#A66F50" aria-label="Tan skin"></button>
+          <button type="button" data-skin-tone="#70452F" style="--swatch:#70452F" aria-label="Deep skin"></button>
+        </div></div>
+        <div class="avatar-control-group"><strong>Shirt Color</strong><div class="avatar-swatches">
+          <button type="button" data-shirt-color="#263D55" style="--swatch:#263D55" aria-label="Navy"></button>
+          <button type="button" data-shirt-color="#202226" style="--swatch:#202226" aria-label="Black"></button>
+          <button type="button" data-shirt-color="#2879C7" style="--swatch:#2879C7" aria-label="Blue"></button>
+          <button type="button" data-shirt-color="#477A54" style="--swatch:#477A54" aria-label="Green"></button>
+          <button type="button" data-shirt-color="#B82B36" style="--swatch:#B82B36" aria-label="Red"></button>
+          <button type="button" data-shirt-color="#7653A6" style="--swatch:#7653A6" aria-label="Violet"></button>
+        </div></div>
+        <div class="avatar-control-group"><strong>Pants Color</strong><div class="avatar-swatches">
+          <button type="button" data-pants-color="#25282E" style="--swatch:#25282E" aria-label="Charcoal"></button>
+          <button type="button" data-pants-color="#343E55" style="--swatch:#343E55" aria-label="Slate blue"></button>
+          <button type="button" data-pants-color="#303C30" style="--swatch:#303C30" aria-label="Forest"></button>
+          <button type="button" data-pants-color="#4D4D53" style="--swatch:#4D4D53" aria-label="Gray"></button>
+        </div></div>
+      </section>
+    </section>
+    <aside class="avatar-preview-panel"><div class="avatar-preview-toolbar"><span>3D PREVIEW</span><span>LIVE</span></div><div id="avatar-live-preview" class="avatar-live-preview" aria-label="Live 3D avatar preview"></div><div class="avatar-preview-caption"><strong>Your Avatar</strong><span>Rotate and inspect your current look</span></div></aside>
+  </div>
+</section>
 <section class="view" id="view-profile" hidden>
 <div class="view-heading"><div><span class="eyebrow">IDENTIDADE DARKZ</span><h1>Meu perfil</h1><p>Seu espaço na comunidade DARKZBLOX.</p></div></div>
 <div id="profile-guest" class="profile-guest" hidden><div class="empty-icon">◎</div><h2>Crie seu perfil DARKZ</h2><p>O perfil de prévia fica salvo neste navegador.</p><button class="button button-dark" id="profile-signup">Criar perfil</button></div>
@@ -121,5 +164,20 @@
 <section class="experience-detail-panel" id="game-tab-store" hidden><h2>Loja</h2><p>Esta experiência ainda não publicou passes ou itens no catálogo DARKZBLOX.</p></section>
 <section class="experience-detail-panel" id="game-tab-servers" hidden><h2>Servidores</h2><p>Não há servidores públicos listados. As instâncias só aparecem quando a experiência estiver publicada e disponível para jogar.</p></section>
 </div></dialog> <dialog class="modal" id="direct-message-dialog"><section class="modal-card direct-message-card"><button type="button" class="modal-close" data-close-dialog="direct-message-dialog" aria-label="Fechar">×</button><span class="eyebrow">DARKZ SOCIAL</span><h2 id="dm-title">Mensagens</h2><p class="modal-intro" id="dm-status">Conversa privada com um amigo.</p><div id="dm-messages" class="dm-messages" aria-live="polite"></div><form id="dm-form" class="dm-form"><input id="dm-input" maxlength="300" autocomplete="off" placeholder="Escreva uma mensagem..." disabled><button class="button button-green" type="submit" disabled id="dm-send">Enviar</button></form></section></dialog>
+<dialog class="modal settings-modal" id="settings-dialog">
+  <section class="modal-card settings-card">
+    <button type="button" class="modal-close" data-close-settings aria-label="Close">Ã—</button>
+    <span class="eyebrow">DARKZBLOX PREFERENCES</span><h2>Settings</h2><p class="modal-intro">Choose how DARKZBLOX looks and which language you prefer.</p>
+    <label class="field"><span>Language</span><select id="settings-language"><option value="en-US">English (United States)</option><option value="pt-BR">PortuguÃªs (Brasil)</option></select></label>
+    <label class="field"><span>Appearance</span><select id="settings-theme"><option value="light">Light</option><option value="dark">Dark</option></select></label>
+    <div class="modal-actions"><button type="button" class="button button-dark" data-close-settings>Done</button></div>
+  </section>
+</dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-</body></html>
+<script>
+if(new URLSearchParams(location.search).get("capture")==="avatar"){
+  window.addEventListener("load",()=>setTimeout(()=>{
+    document.querySelector('[data-view-target="avatar"]')?.click();
+  },4200),{once:true});
+}
+</script></body></html>
