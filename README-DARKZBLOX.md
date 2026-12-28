@@ -130,3 +130,12 @@ cloudflared tunnel --url http://localhost:8787
 O URL `trycloudflare.com` é temporário, apenas para desenvolvimento; não o coloque como endpoint de produção. Para diagnóstico na mesma rede privada, `tailscale up` nos dois dispositivos e use o endereço Tailscale do PC. Pinggy e ngrok também podem expor HTTP/WebSocket para testes, sujeitos aos limites atuais dos seus planos gratuitos.
 
 O R36S deve usar sempre o endereço HTTPS/WSS do Worker de produção ou o URL de túnel durante o teste. O protocolo e o formato dos tickets são os mesmos; não compartilhe tokens em mensagens ou logs.
+
+
+## R36S ABI compatibility — important
+
+The CI generated an ARM64/AArch64 PortMaster package successfully. A binary inspection of the generated executable (`DARKZBLOX.arm64`) shows that its highest required symbol version is **GLIBC_2.34**; it dynamically links to `libc.so.6` and `libm.so.6`.
+
+The R36S/ArkOS target profile for this project has previously been constrained to **GLIBC 2.30 or older**. Therefore, this successful ARM64 export is **not yet certified for that device** and may fail at launch with a missing `GLIBC_2.34` symbol. Do not treat the current artifact as a confirmed installable R36S release until the device's `ldd --version` is checked and the executable is rebuilt against a compatible sysroot (or the device is verified to provide GLIBC 2.34 or newer).
+
+The generated PortMaster archive is retained as an **experimental AArch64 build** for package-layout and engine-export validation. No physical R36S smoke test has been performed.
