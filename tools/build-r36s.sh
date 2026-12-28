@@ -31,6 +31,8 @@ mkdir -p r36s-client/build
 "$GODOT_BIN" --headless --path r36s-client --export-release "Linux ARM64" "$ROOT/r36s-client/build/DARKZBLOX.arm64"
 [[ -x r36s-client/build/DARKZBLOX.arm64 ]]
 [[ -s r36s-client/build/DARKZBLOX.pck ]]
+GLIBC_MAX="$(readelf --version-info r36s-client/build/DARKZBLOX.arm64 | grep -oE 'GLIBC_[0-9.]+' | sort -Vu | tail -n 1 || true)"
+echo "DARKZBLOX ARM64 minimum runtime: ${GLIBC_MAX:-unknown}"
 
 rm -rf dist
 mkdir -p dist/ports/DARKZBLOX
