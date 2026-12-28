@@ -90,7 +90,7 @@ python3 tools/assets/prepare-r36s-assets.py
 node --test shared/protocol/protocol.test.mjs shared/avatar/schema.test.mjs tools/assets/validate-manifest.test.mjs darkzblox/platform-ui/components.test.mjs r36s-client/tests/project.test.mjs
 ```
 
-O importador Poly Haven utiliza User-Agent identificado, baixa GLTF 1K + buffers + texturas, registra SHA-256 e mantém os URIs relativos. O importador Kenney valida os caminhos do ZIP, preserva CC0 e só incorpora ficheiros 3D e dependências aprovadas. O pacote `.zip` original não é guardado no jogo.
+O importador Poly Haven utiliza User-Agent identificado, baixa GLTF 1K + buffers + texturas, registra SHA-256 e mantém os URIs relativos. O conjunto Poly Haven tem teto de 128 MiB e cada registro baixado é validado contra hash, licença, escala em metros, triângulos e textura. O lobby Web e o Studio carregam os modelos do cache local aprovado; não consultam a API Poly Haven durante a partida. O importador Kenney valida os caminhos do ZIP, preserva CC0 e só incorpora ficheiros 3D e dependências aprovadas. O repositório mantém uma cópia canônica dos assets; `prepare-r36s-assets.py` cria a cópia `res://assets` apenas no workspace de build, ignorado pelo Git. O pacote `.zip` original não é guardado no jogo.
 
 Para gerar o cliente, instale Godot 4.8 e os templates oficiais Linux ARM64; o script `tools/build-r36s.sh` automatiza o export e a montagem PortMaster:
 
@@ -102,10 +102,31 @@ O pacote resultante contém `ports/DARKZBLOX.sh` e `ports/DARKZBLOX/DARKZBLOX.ar
 
 ## Assets e licenças
 
-A biblioteca inicial usa modelos Poly Haven CC0 em GLTF 1K. O pacote Kenney Blocky Characters é CC0 1.0, baixado da página oficial pelo workflow GitHub Actions, com `SHA256SUMS` e licença preservada no pacote. Não são usados modelos retirados do jogo DOORS nem do catálogo privado do Roblox.
+A biblioteca inicial usa modelos Poly Haven CC0 em GLTF 1K. O pacote Kenney Blocky Characters é CC0 1.0, baixado da página oficial pelo workflow GitHub Actions, com hashes SHA-256 por arquivo em `manifest.json` e licença preservada no pacote. Não são usados modelos retirados do jogo DOORS nem do catálogo privado do Roblox.
 
-Os GLTFs e as texturas CC0 são baixados pelo pipeline de CI usando um User-Agent identificável e armazenados no catálogo estático; Web, Studio e R36S usam os mesmos modelos aprovados. O cliente R36S empacota os modelos-base Kenney e Poly Haven no PCK e mantém `user://` como cache/fallback. O build deve falhar se os arquivos de modelo ou dependências do GLTF estiverem ausentes. O bucket R2 é opcional nesta entrega: a API da conta ainda não permite listar buckets (erro 10042), por isso nenhum asset nem pacote é afirmado como armazenado em R2.
+Os GLTFs e as texturas CC0 são baixados pelo pipeline de CI usando um User-Agent identificável e armazenados no catálogo estático; Web, Studio e R36S usam os mesmos modelos aprovados. O cliente R36S empacota os modelos-base Kenney e Poly Haven no PCK e mantém `user://` como cache/fallback. O fallback de extração Kenney rejeita caminhos absolutos e `..`. O build deve falhar se os arquivos de modelo ou dependências do GLTF estiverem ausentes. O bucket R2 é opcional nesta entrega: a API da conta ainda não permite listar buckets (erro 10042), por isso nenhum asset nem pacote é afirmado como armazenado em R2.
 
 ## Limites conhecidos
 
-Esta é uma fundação integrada, não uma implementação completa de todas as funções do Roblox. O runtime suporta tickets, salas Durable Objects, presença, movimento básico autoritativo, chat e mensagens de script. Faltam física 3D completa, matchmaking avançado, inventário econômico, revisão/moderação de UGC em escala, publicação real de jogos, e testes de dispositivos reais. DARKDOORS só poderá entrar numa sala online depois de publicar um pacote `.DZXP` executável e aprovado no catálogo.
+Esta é uma fundação integrada, não uma implementação completa de todas as funções do Roblox. O runtime suporta tickets, salas Durable Objects, presença, movimento básico autoritativo a 12 Hz, chat filtrado no servidor e mensagens de script. A lista portátil mostra jogadores efetivamente conectados e permite pedir amizade pelo DARK LOGIN, além de silenciar localmente. Faltam física 3D completa, matchmaking avançado, inventário econômico, revisão/moderação de UGC em escala, LODs geométricos gerados automaticamente, compressão de textura específica por GPU, entrega/execução geral de pacotes `.DZXP` e testes de dispositivos reais. DARKDOORS só poderá entrar numa sala online depois de publicar um pacote `.DZXP` executável e aprovado no catálogo.
+
+## Testes e desenvolvimento local com dispositivos
+
+A suite de contratos pode ser executada sem instalar Godot:
+
+```sh
+node --test shared/protocol/protocol.test.mjs shared/avatar/schema.test.mjs tools/assets/validate-manifest.test.mjs darkzblox/platform-ui/components.test.mjs r36s-client/tests/project.test.mjs
+```
+
+Para expor um serviço Wrangler local a um R36S ou a um colega durante testes, use um túnel temporário. Com `cloudflared` instalado:
+
+```sh
+cd darkzblox/backend
+npx wrangler dev --local --port 8787
+# Em outro terminal:
+cloudflared tunnel --url http://localhost:8787
+```
+
+O URL `trycloudflare.com` é temporário, apenas para desenvolvimento; não o coloque como endpoint de produção. Para diagnóstico na mesma rede privada, `tailscale up` nos dois dispositivos e use o endereço Tailscale do PC. Pinggy e ngrok também podem expor HTTP/WebSocket para testes, sujeitos aos limites atuais dos seus planos gratuitos.
+
+O R36S deve usar sempre o endereço HTTPS/WSS do Worker de produção ou o URL de túnel durante o teste. O protocolo e o formato dos tickets são os mesmos; não compartilhe tokens em mensagens ou logs.

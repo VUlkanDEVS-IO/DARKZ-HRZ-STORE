@@ -4,17 +4,28 @@
   "name": "Chandelier 01",
   "author": "Kirill Sannikov",
   "license": "CC0-1.0",
+  "sourceUrl": "https://polyhaven.com/a/Chandelier_01",
   "sourcePage": "https://polyhaven.com/a/Chandelier_01",
   "format": "gltf",
   "quality": "1k",
-  "units": "millimeters",
+  "units": "meters",
+  "sourceUnits": "millimeters",
   "runtimeScale": 0.001,
+  "dimensions": [
+    0.74646,
+    0.81555,
+    0.79827
+  ],
   "dimensionsMm": [
     746.46,
     815.55,
     798.27
   ],
   "triangles": 26860,
+  "textureMaxDimension": 1024,
+  "sha256": "2f29a7cd8e3e3888db1aa07a471a82ebc103390c5d45a7991fe620d306637190",
+  "attribution": "",
+  "reviewStatus": "approved",
   "files": [
     {
       "path": "model.gltf",

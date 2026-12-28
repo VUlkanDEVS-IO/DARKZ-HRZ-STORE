@@ -45,17 +45,31 @@ func install_kenney_avatars() -> void:
 	if zip_bytes.is_empty():
 		progress.emit("Pacote de avatar indisponível; o lobby continua sem bloquear.")
 		return
+	if zip_bytes.size() > 32 * 1024 * 1024:
+		progress.emit("Pacote Kenney excede o limite de 32 MiB e foi rejeitado.")
+		return
 	var zip_path := "user://darkzblox/assets/kenney_blocky-characters_20.zip"
 	_write_bytes(zip_path, zip_bytes)
 	var reader := ZIPReader.new()
 	if reader.open(zip_path) != OK:
 		progress.emit("Não foi possível abrir o pacote de avatares.")
 		return
+	var extracted_bytes := 0
 	for entry in reader.get_files():
-		var extension := String(entry).get_extension().to_lower()
-		if extension not in ["glb", "gltf", "bin", "png", "jpg", "jpeg"]: continue
-		var output := avatar_dir.path_join(String(entry))
-		_write_bytes(output, reader.read_file(entry))
+		var relative := String(entry).replace("\\", "/")
+		var parts := relative.split("/", false)
+		if relative.begins_with("/") or relative.contains(":") or parts.is_empty() or parts.has("..") or parts.has("."):
+			progress.emit("Entrada insegura rejeitada no pacote Kenney: " + relative)
+			continue
+		var extension := relative.get_extension().to_lower()
+		if extension not in ["glb", "gltf", "bin", "png", "jpg", "jpeg", "webp"]: continue
+		var bytes := reader.read_file(entry)
+		extracted_bytes += bytes.size()
+		if extracted_bytes > 64 * 1024 * 1024:
+			progress.emit("Extração Kenney excedeu o orçamento de 64 MiB; interrompida.")
+			break
+		var output := avatar_dir.path_join(relative)
+		_write_bytes(output, bytes)
 	reader.close()
 	if _contains_model(avatar_dir): progress.emit("Pacote de personagens Kenney instalado (CC0 1.0).")
 	else: progress.emit("Pacote Kenney obtido; nenhum GLB/Gltf compatível foi localizado no ZIP.")

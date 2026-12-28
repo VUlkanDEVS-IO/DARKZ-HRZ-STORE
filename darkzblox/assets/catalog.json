@@ -32,7 +32,17 @@
         "ArmChair_01.bin": "42a4206ea8bb3f7c3c1500ca3e408e084e8687cd3cc9cbf095b3344e215e0db6",
         "textures/Armchair_01_nor_gl_1k.jpg": "f5e4a43a12e79537e53e27c2bd4c5296b3e191cd6b301afce9fafd9d38238dde",
         "textures/Armchair_01_arm_1k.jpg": "d272c68e8180f2a381314ac0cef5a9165d15d951a0558cb40a17af71cf6a51c6"
-      }
+      },
+      "units": "meters",
+      "dimensions": [
+        0.84843,
+        0.76576,
+        1.06509
+      ],
+      "triangles": 5626,
+      "textureMaxDimension": 1024,
+      "sha256": "32c34811817b70428e2ec85592245d555a20d561c8eb8976c8082233e32204f2",
+      "reviewStatus": "approved"
     },
     {
       "id": "polyhaven-sofa-01",
@@ -60,7 +70,17 @@
         "textures/Sofa_01_nor_gl_1k.jpg": "1d89009f9fba3b6967d63cb718606b3049d2423bc031da12ee228718a0571e84",
         "Sofa_01.bin": "c8af86de6db09a6d49703e0e51cf8acafa23fb2ee945e66a48225dced3a154e1",
         "textures/Sofa_01_arm_1k.jpg": "fc5db69e4cf5cf9f881b2d134fae69c4e3b1a96378f131752ef48060bf0c5e39"
-      }
+      },
+      "units": "meters",
+      "dimensions": [
+        1.57147,
+        0.65801,
+        0.79652
+      ],
+      "triangles": 4101,
+      "textureMaxDimension": 1024,
+      "sha256": "189980c80c48a812f4fa21ab6a270696f1d34f37e21a6b11eafcd927ad2074c3",
+      "reviewStatus": "approved"
     },
     {
       "id": "polyhaven-chandelier-01",
@@ -88,7 +108,17 @@
         "Chandelier_01.bin": "f476cc0c0eed8ccc31c49fc797e00ac6a0c8666c345aa933a9accd5762c06cd1",
         "textures/Chandelier_01_arm_1k.jpg": "f557f4872ed9a586728df285b5ee7d1e4a48aef81d8040d1e423a7fc02602e4e",
         "textures/Chandelier_01_diff_1k.jpg": "b52eaa35e990d61842006ee8c4a24e08c82e36d87e9ff7a751a6400547a0eba2"
-      }
+      },
+      "units": "meters",
+      "dimensions": [
+        0.74646,
+        0.81555,
+        0.79827
+      ],
+      "triangles": 26860,
+      "textureMaxDimension": 1024,
+      "sha256": "2f29a7cd8e3e3888db1aa07a471a82ebc103390c5d45a7991fe620d306637190",
+      "reviewStatus": "approved"
     },
     {
       "id": "polyhaven-console-01",
@@ -116,7 +146,17 @@
         "textures/ClassicConsole_01_arm_1k.jpg": "39cd3bd935a13a09a694e5877f528f6d026395da7a4509fd4514d88c1d8dfd36",
         "ClassicConsole_01.bin": "f1781fbd65be7ea34a653ed1eaf06a47a4ee3e98dcc5a5627f5479019d87b025",
         "textures/ClassicConsole_01_diff_1k.jpg": "cf288157e8d8cfe70eef2d355a5d13076b9a1664ff1f5e6cb07f1970de6a2125"
-      }
+      },
+      "units": "meters",
+      "dimensions": [
+        1.54302,
+        0.58928,
+        0.94907
+      ],
+      "triangles": 7566,
+      "textureMaxDimension": 1024,
+      "sha256": "583712acb42274e941f855f4ed704f23d57f695fcf93de51543de6a9a8297919",
+      "reviewStatus": "approved"
     },
     {
       "id": "polyhaven-gothic-cabinet-01",
@@ -144,7 +184,17 @@
         "textures/GothicCabinet_01_nor_gl_1k.jpg": "8c413ff4acbc3b4c7b58cb08e9a921f1781817a24533e0e9af6880ef40bfd68c",
         "textures/GothicCabinet_01_diff_1k.jpg": "9b9586d9a840045d3f27ea4237ec56d713212fb877aceb2d0fc1cb75c7d59b98",
         "textures/GothicCabinet_01_arm_1k.jpg": "46b4a66b23836d37d5771ec024abfdc935c7b2bb17d73e2d802abca37edb6994"
-      }
+      },
+      "units": "meters",
+      "dimensions": [
+        1.71914,
+        1.12867,
+        2.3609
+      ],
+      "triangles": 12170,
+      "textureMaxDimension": 1024,
+      "sha256": "266658299a176298bf7ac76cc289208e844b818bc0ea9b794fcc2b3e4701506f",
+      "reviewStatus": "approved"
     },
     {
       "id": "polyhaven-wooden-table-02",
@@ -172,7 +222,17 @@
         "textures/WoodenTable_02_nor_gl_1k.jpg": "9ceabc356fb177af63e118c1ea24245fcec627a027c0e5503fb5d2165e0f5aa3",
         "WoodenTable_02.bin": "740bca56c0c6eff1209bb046825f5a8467badef1aebe38aab80d309884d4352e",
         "textures/WoodenTable_02_diff_1k.jpg": "559a27ea7d127010c5557213020b7d4e43d57289ca041291665dfe1213f5fe6c"
-      }
+      },
+      "units": "meters",
+      "dimensions": [
+        0.30068,
+        0.30068,
+        0.41766
+      ],
+      "triangles": 1514,
+      "textureMaxDimension": 1024,
+      "sha256": "af6bf7684e9ee803315356406d1e85743fccc1447de3e017c63da7b5358ceeb8",
+      "reviewStatus": "approved"
     },
     {
       "id": "polyhaven-shelf-01",
@@ -200,7 +260,17 @@
         "Shelf_01.bin": "21ee76dda6320ba423e76d192cfd38885e334ae394c03978d092f96b508f175b",
         "textures/Shelf_01_nor_gl_1k.jpg": "c817d7966974be2da13e4b0a57918e8e142edc50eb41d438229c3bad70df0f91",
         "textures/Shelf_01_arm_1k.jpg": "d5d180b15c48ed6ab7b27a663de8f399f813ed0c32ff2706520d677a1e387cdc"
-      }
+      },
+      "units": "meters",
+      "dimensions": [
+        1.00344,
+        0.25698,
+        2.08031
+      ],
+      "triangles": 182,
+      "textureMaxDimension": 1024,
+      "sha256": "a0b2b3128e1e4d7f805ffac3acd284be11cbf830eacd4880ffef7744aa803ab4",
+      "reviewStatus": "approved"
     },
     {
       "id": "polyhaven-lantern-chandelier-01",
@@ -232,7 +302,17 @@
         "textures/lantern_chandelier_01_glass_alpha_1k.jpg": "facc4b2c8b0530175cb669c3230ad42c001402d6125d7954aa6506a76f7a423f",
         "textures/lantern_chandelier_01_nor_gl_1k.jpg": "c09551358d2f95467e3af5ec5b2cd9338f84a23980c1536157e9291e01c3d94d",
         "lantern_chandelier_01.bin": "2431ab40b0c336600ba58c3144b6cb257370245a5096938363aa4b796aaa5cee"
-      }
+      },
+      "units": "meters",
+      "dimensions": [
+        0.57917,
+        0.57464,
+        0.87759
+      ],
+      "triangles": 5971,
+      "textureMaxDimension": 1024,
+      "sha256": "7fa923127186a82ec47cebb589fe7443db797bfcc6f7abc0e44f8dc0a28b938e",
+      "reviewStatus": "approved"
     },
     {
       "id": "kenney-blocky-characters-20",
@@ -260,17 +340,28 @@
         "name": "Arm Chair 01",
         "author": "Kirill Sannikov",
         "license": "CC0-1.0",
+        "sourceUrl": "https://polyhaven.com/a/ArmChair_01",
         "sourcePage": "https://polyhaven.com/a/ArmChair_01",
         "format": "gltf",
         "quality": "1k",
-        "units": "millimeters",
+        "units": "meters",
+        "sourceUnits": "millimeters",
         "runtimeScale": 0.001,
+        "dimensions": [
+          0.84843,
+          0.76576,
+          1.06509
+        ],
         "dimensionsMm": [
           848.43,
           765.76,
           1065.09
         ],
         "triangles": 5626,
+        "textureMaxDimension": 1024,
+        "sha256": "32c34811817b70428e2ec85592245d555a20d561c8eb8976c8082233e32204f2",
+        "attribution": "",
+        "reviewStatus": "approved",
         "files": [
           {
             "path": "model.gltf",
@@ -306,17 +397,28 @@
         "name": "Sofa 01",
         "author": "Kirill Sannikov",
         "license": "CC0-1.0",
+        "sourceUrl": "https://polyhaven.com/a/Sofa_01",
         "sourcePage": "https://polyhaven.com/a/Sofa_01",
         "format": "gltf",
         "quality": "1k",
-        "units": "millimeters",
+        "units": "meters",
+        "sourceUnits": "millimeters",
         "runtimeScale": 0.001,
+        "dimensions": [
+          1.57147,
+          0.65801,
+          0.79652
+        ],
         "dimensionsMm": [
           1571.47,
           658.01,
           796.52
         ],
         "triangles": 4101,
+        "textureMaxDimension": 1024,
+        "sha256": "189980c80c48a812f4fa21ab6a270696f1d34f37e21a6b11eafcd927ad2074c3",
+        "attribution": "",
+        "reviewStatus": "approved",
         "files": [
           {
             "path": "model.gltf",
@@ -352,17 +454,28 @@
         "name": "Chandelier 01",
         "author": "Kirill Sannikov",
         "license": "CC0-1.0",
+        "sourceUrl": "https://polyhaven.com/a/Chandelier_01",
         "sourcePage": "https://polyhaven.com/a/Chandelier_01",
         "format": "gltf",
         "quality": "1k",
-        "units": "millimeters",
+        "units": "meters",
+        "sourceUnits": "millimeters",
         "runtimeScale": 0.001,
+        "dimensions": [
+          0.74646,
+          0.81555,
+          0.79827
+        ],
         "dimensionsMm": [
           746.46,
           815.55,
           798.27
         ],
         "triangles": 26860,
+        "textureMaxDimension": 1024,
+        "sha256": "2f29a7cd8e3e3888db1aa07a471a82ebc103390c5d45a7991fe620d306637190",
+        "attribution": "",
+        "reviewStatus": "approved",
         "files": [
           {
             "path": "model.gltf",
@@ -398,17 +511,28 @@
         "name": "Classic Console 01",
         "author": "Kirill Sannikov",
         "license": "CC0-1.0",
+        "sourceUrl": "https://polyhaven.com/a/ClassicConsole_01",
         "sourcePage": "https://polyhaven.com/a/ClassicConsole_01",
         "format": "gltf",
         "quality": "1k",
-        "units": "millimeters",
+        "units": "meters",
+        "sourceUnits": "millimeters",
         "runtimeScale": 0.001,
+        "dimensions": [
+          1.54302,
+          0.58928,
+          0.94907
+        ],
         "dimensionsMm": [
           1543.02,
           589.28,
           949.07
         ],
         "triangles": 7566,
+        "textureMaxDimension": 1024,
+        "sha256": "583712acb42274e941f855f4ed704f23d57f695fcf93de51543de6a9a8297919",
+        "attribution": "",
+        "reviewStatus": "approved",
         "files": [
           {
             "path": "model.gltf",
@@ -444,17 +568,28 @@
         "name": "Gothic Cabinet 01",
         "author": "Kirill Sannikov",
         "license": "CC0-1.0",
+        "sourceUrl": "https://polyhaven.com/a/GothicCabinet_01",
         "sourcePage": "https://polyhaven.com/a/GothicCabinet_01",
         "format": "gltf",
         "quality": "1k",
-        "units": "millimeters",
+        "units": "meters",
+        "sourceUnits": "millimeters",
         "runtimeScale": 0.001,
+        "dimensions": [
+          1.71914,
+          1.12867,
+          2.3609
+        ],
         "dimensionsMm": [
           1719.14,
           1128.67,
           2360.9
         ],
         "triangles": 12170,
+        "textureMaxDimension": 1024,
+        "sha256": "266658299a176298bf7ac76cc289208e844b818bc0ea9b794fcc2b3e4701506f",
+        "attribution": "",
+        "reviewStatus": "approved",
         "files": [
           {
             "path": "model.gltf",
@@ -490,17 +625,28 @@
         "name": "Wooden Table 02",
         "author": "Fran Calvente",
         "license": "CC0-1.0",
+        "sourceUrl": "https://polyhaven.com/a/WoodenTable_02",
         "sourcePage": "https://polyhaven.com/a/WoodenTable_02",
         "format": "gltf",
         "quality": "1k",
-        "units": "millimeters",
+        "units": "meters",
+        "sourceUnits": "millimeters",
         "runtimeScale": 0.001,
+        "dimensions": [
+          0.30068,
+          0.30068,
+          0.41766
+        ],
         "dimensionsMm": [
           300.68,
           300.68,
           417.66
         ],
         "triangles": 1514,
+        "textureMaxDimension": 1024,
+        "sha256": "af6bf7684e9ee803315356406d1e85743fccc1447de3e017c63da7b5358ceeb8",
+        "attribution": "",
+        "reviewStatus": "approved",
         "files": [
           {
             "path": "model.gltf",
@@ -536,17 +682,28 @@
         "name": "Shelf 01",
         "author": "Gabriel Radić",
         "license": "CC0-1.0",
+        "sourceUrl": "https://polyhaven.com/a/Shelf_01",
         "sourcePage": "https://polyhaven.com/a/Shelf_01",
         "format": "gltf",
         "quality": "1k",
-        "units": "millimeters",
+        "units": "meters",
+        "sourceUnits": "millimeters",
         "runtimeScale": 0.001,
+        "dimensions": [
+          1.00344,
+          0.25698,
+          2.08031
+        ],
         "dimensionsMm": [
           1003.44,
           256.98,
           2080.31
         ],
         "triangles": 182,
+        "textureMaxDimension": 1024,
+        "sha256": "a0b2b3128e1e4d7f805ffac3acd284be11cbf830eacd4880ffef7744aa803ab4",
+        "attribution": "",
+        "reviewStatus": "approved",
         "files": [
           {
             "path": "model.gltf",
@@ -582,17 +739,28 @@
         "name": "Lantern Chandelier 01",
         "author": "Kirill Sannikov",
         "license": "CC0-1.0",
+        "sourceUrl": "https://polyhaven.com/a/lantern_chandelier_01",
         "sourcePage": "https://polyhaven.com/a/lantern_chandelier_01",
         "format": "gltf",
         "quality": "1k",
-        "units": "millimeters",
+        "units": "meters",
+        "sourceUnits": "millimeters",
         "runtimeScale": 0.001,
+        "dimensions": [
+          0.57917,
+          0.57464,
+          0.87759
+        ],
         "dimensionsMm": [
           579.17,
           574.64,
           877.59
         ],
         "triangles": 5971,
+        "textureMaxDimension": 1024,
+        "sha256": "7fa923127186a82ec47cebb589fe7443db797bfcc6f7abc0e44f8dc0a28b938e",
+        "attribution": "",
+        "reviewStatus": "approved",
         "files": [
           {
             "path": "model.gltf",

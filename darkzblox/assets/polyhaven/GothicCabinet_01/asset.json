@@ -4,17 +4,28 @@
   "name": "Gothic Cabinet 01",
   "author": "Kirill Sannikov",
   "license": "CC0-1.0",
+  "sourceUrl": "https://polyhaven.com/a/GothicCabinet_01",
   "sourcePage": "https://polyhaven.com/a/GothicCabinet_01",
   "format": "gltf",
   "quality": "1k",
-  "units": "millimeters",
+  "units": "meters",
+  "sourceUnits": "millimeters",
   "runtimeScale": 0.001,
+  "dimensions": [
+    1.71914,
+    1.12867,
+    2.3609
+  ],
   "dimensionsMm": [
     1719.14,
     1128.67,
     2360.9
   ],
   "triangles": 12170,
+  "textureMaxDimension": 1024,
+  "sha256": "266658299a176298bf7ac76cc289208e844b818bc0ea9b794fcc2b3e4701506f",
+  "attribution": "",
+  "reviewStatus": "approved",
   "files": [
     {
       "path": "model.gltf",

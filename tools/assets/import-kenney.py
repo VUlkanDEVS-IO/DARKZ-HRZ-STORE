@@ -12,7 +12,6 @@ from urllib.parse import urlparse
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "tools/assets/kenney-source.json"
 WEB_OUT = ROOT / "darkzblox/assets/kenney-blocky-characters"
-R36S_OUT = ROOT / "r36s-client/assets/kenney-blocky-characters"
 TEMP = ROOT / ".cache/kenney-blocky-characters.zip"
 ALLOWED = {".glb", ".gltf", ".bin", ".png", ".jpg", ".jpeg", ".webp", ".obj", ".fbx"}
 MAX_ARCHIVE = 32 * 1024 * 1024
@@ -60,7 +59,7 @@ def main() -> None:
     TEMP.parent.mkdir(parents=True, exist_ok=True)
     TEMP.write_bytes(archive)
     archive_hash = hashlib.sha256(archive).hexdigest()
-    for output in (WEB_OUT, R36S_OUT):
+    for output in (WEB_OUT,):
         if output.exists(): shutil.rmtree(output)
         output.mkdir(parents=True, exist_ok=True)
 
@@ -68,8 +67,10 @@ def main() -> None:
     files: list[dict[str, object]] = []
     with zipfile.ZipFile(TEMP) as zipped:
         for item in zipped.infolist():
-            path = PurePosixPath(item.filename.replace("\\", "/"))
-            if path.is_absolute() or any(part in ("", ".", "..") for part in path.parts):
+            normalized_name = item.filename.replace("\\", "/")
+            path = PurePosixPath(normalized_name)
+            drive_prefix = bool(path.parts and len(path.parts[0]) >= 2 and path.parts[0][1] == ":")
+            if path.is_absolute() or drive_prefix or any(":" in part for part in path.parts) or any(part in ("", ".", "..") for part in path.parts):
                 raise SystemExit(f"Unsafe ZIP member: {item.filename}")
             if item.is_dir():
                 continue
@@ -83,7 +84,7 @@ def main() -> None:
             if total > MAX_EXTRACTED:
                 raise SystemExit("Kenney extracted assets exceed 64 MiB budget")
             payload = zipped.read(item)
-            for output in (WEB_OUT, R36S_OUT):
+            for output in (WEB_OUT,):
                 target = output.joinpath(*path.parts)
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(payload)
@@ -104,7 +105,7 @@ def main() -> None:
         "extractedBytes": total, "fileCount": len(files), "modelCount": len(models),
         "models": models, "files": files,
     }
-    for output in (WEB_OUT, R36S_OUT):
+    for output in (WEB_OUT,):
         (output / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         (output / "LICENSE.md").write_text(license_text, encoding="utf-8")
     TEMP.unlink(missing_ok=True)

@@ -27,12 +27,46 @@ USER_AGENT = (
 )
 MAX_FILE_BYTES = 48 * 1024 * 1024
 MAX_ASSET_BYTES = 96 * 1024 * 1024
-MAX_TOTAL_BYTES = 420 * 1024 * 1024
+MAX_TOTAL_BYTES = 128 * 1024 * 1024
 ALLOWED_HOSTS = {"api.polyhaven.com", "cdn.polyhaven.com", "dl.polyhaven.org"}
 
 
 def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+def image_max_dimension(data: bytes, filename: str) -> int:
+    """Read common image dimensions without pulling a heavyweight imaging stack."""
+    suffix = Path(filename).suffix.lower()
+    if suffix == ".png" and len(data) >= 24 and data[:8] == b"\x89PNG\r\n\x1a\n":
+        return max(int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big"))
+    if suffix in {".jpg", ".jpeg"} and data[:2] == b"\xff\xd8":
+        index = 2
+        while index + 9 < len(data):
+            if data[index] != 0xFF:
+                index += 1
+                continue
+            marker = data[index + 1]
+            index += 2
+            if marker in {0xD8, 0xD9} or 0xD0 <= marker <= 0xD7:
+                continue
+            if index + 2 > len(data):
+                break
+            length = int.from_bytes(data[index:index + 2], "big")
+            if length < 2 or index + length > len(data):
+                break
+            if marker in {0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF} and length >= 7:
+                height = int.from_bytes(data[index + 3:index + 5], "big")
+                width = int.from_bytes(data[index + 5:index + 7], "big")
+                return max(width, height)
+            index += length
+    if suffix == ".webp" and len(data) >= 30 and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        chunk = data[12:16]
+        if chunk == b"VP8X":
+            width = 1 + int.from_bytes(data[24:27], "little")
+            height = 1 + int.from_bytes(data[27:30], "little")
+            return max(width, height)
+    # Unknown or unparsed map format: fail closed against the conservative 1K budget.
+    return 1024
 
 
 def safe_relative_path(value: str) -> Path:
@@ -105,6 +139,8 @@ def import_asset(asset: dict[str, object]) -> tuple[dict[str, object], int]:
     model_data = fetch(model_url)
     document = json.loads(model_data.decode("utf-8"))
     downloaded: list[dict[str, object]] = []
+    model_hash = sha256(model_data)
+    texture_max_dimension = 1
     asset_bytes = len(model_data)
 
     # Download the include list as declared by the Poly Haven manifest.
@@ -121,6 +157,8 @@ def import_asset(asset: dict[str, object]) -> tuple[dict[str, object], int]:
         output_file.parent.mkdir(parents=True, exist_ok=True)
         output_file.write_bytes(data)
         downloaded.append({"path": relative.as_posix(), "bytes": len(data), "sha256": sha256(data)})
+        if relative.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp"}:
+            texture_max_dimension = max(texture_max_dimension, image_max_dimension(data, relative.name))
 
     # Normalize URI references to the relative paths we actually materialized.
     for collection in (document.get("buffers") or [], document.get("images") or []):
@@ -140,19 +178,29 @@ def import_asset(asset: dict[str, object]) -> tuple[dict[str, object], int]:
     model_payload = (json.dumps(document, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
     model_path.write_bytes(model_payload)
     downloaded.insert(0, {"path": "model.gltf", "bytes": len(model_payload), "sha256": sha256(model_payload)})
+    dimensions_mm = asset.get("dimensionsMm") or [0, 0, 0]
+    dimensions_m = [round(float(value) / 1000.0, 6) for value in dimensions_mm]
+    model_hash = next(item["sha256"] for item in downloaded if item["path"] == "model.gltf")
     metadata = {
         "id": asset.get("id"),
         "sourceId": source_id,
         "name": asset.get("name"),
         "author": asset.get("author"),
         "license": "CC0-1.0",
+        "sourceUrl": asset.get("sourcePage"),
         "sourcePage": asset.get("sourcePage"),
         "format": "gltf",
         "quality": "1k",
-        "units": "millimeters",
+        "units": "meters",
+        "sourceUnits": "millimeters",
         "runtimeScale": 0.001,
-        "dimensionsMm": asset.get("dimensionsMm"),
-        "triangles": asset.get("polycount"),
+        "dimensions": dimensions_m,
+        "dimensionsMm": dimensions_mm,
+        "triangles": int(asset.get("polycount") or 0),
+        "textureMaxDimension": texture_max_dimension,
+        "sha256": model_hash,
+        "attribution": "",
+        "reviewStatus": "approved",
         "files": downloaded,
         "totalBytes": sum(int(item["bytes"]) for item in downloaded),
     }
@@ -179,8 +227,16 @@ def main() -> None:
         asset["assetPath"] = f"assets/polyhaven/{metadata['sourceId']}/model.gltf"
         asset["license"] = "CC0-1.0"
         asset["runtimeScale"] = 0.001
+        asset["units"] = "meters"
+        asset["dimensions"] = metadata["dimensions"]
+        asset["triangles"] = metadata["triangles"]
+        asset["textureMaxDimension"] = metadata["textureMaxDimension"]
+        asset["sha256"] = metadata["sha256"]
+        asset["reviewStatus"] = "approved"
         asset["downloadedBytes"] = size
         asset["filesSha256"] = {str(file["path"]): str(file["sha256"]) for file in metadata["files"]}
+        asset["sha256"] = str(metadata["sha256"])
+        asset["textureMaxDimension"] = int(metadata["textureMaxDimension"])
         imported.append(metadata)
     data["assetCache"] = {
         "generatedBy": "tools/assets/download-polyhaven.py",

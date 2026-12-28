@@ -4,17 +4,28 @@
   "name": "Wooden Table 02",
   "author": "Fran Calvente",
   "license": "CC0-1.0",
+  "sourceUrl": "https://polyhaven.com/a/WoodenTable_02",
   "sourcePage": "https://polyhaven.com/a/WoodenTable_02",
   "format": "gltf",
   "quality": "1k",
-  "units": "millimeters",
+  "units": "meters",
+  "sourceUnits": "millimeters",
   "runtimeScale": 0.001,
+  "dimensions": [
+    0.30068,
+    0.30068,
+    0.41766
+  ],
   "dimensionsMm": [
     300.68,
     300.68,
     417.66
   ],
   "triangles": 1514,
+  "textureMaxDimension": 1024,
+  "sha256": "af6bf7684e9ee803315356406d1e85743fccc1447de3e017c63da7b5358ceeb8",
+  "attribution": "",
+  "reviewStatus": "approved",
   "files": [
     {
       "path": "model.gltf",

@@ -9,10 +9,15 @@ ROOT = Path(__file__).resolve().parents[1]
 def replace_once(path: str, old: str, new: str) -> None:
     file = ROOT / path
     content = file.read_text(encoding="utf-8")
+    # Idempotent: a previous CI run or a manually updated page may already
+    # contain the complete replacement. Never duplicate it or overwrite a
+    # newer, semantically equivalent version.
+    if new in content:
+        return
     count = content.count(old)
     if count != 1:
         raise SystemExit(f"Expected exactly one marker in {path}; found {count}: {old[:100]!r}")
-    file.write_text(content.replace(old, new), encoding="utf-8")
+    file.write_text(content.replace(old, new, 1), encoding="utf-8")
 
 # Shared game config used by both clients.
 config_path = ROOT / "darkzblox/config.js"
@@ -42,17 +47,8 @@ replace_once(
     '<div id="game-root"><canvas id="game"></canvas><div id="platform-ui-root" data-device="web" aria-label="DARKZBLOX game interface"></div>',
 )
 
-# Bridge the room protocol into the third-person lobby.
-replace_once(
-    'darkzblox/platform-ui/bootstrap.js',
-    'let roomClient = null;',
-    'let roomClient = null;\nwindow.DARKZ_ROOM_CLIENT = null;\nwindow.DARKZ_LOCAL_PLAYER_ID = null;',
-)
-replace_once(
-    'darkzblox/platform-ui/bootstrap.js',
-    '  roomClient = new RoomClient({ runtimeBase });',
-    '  roomClient = new RoomClient({ runtimeBase });\n  window.DARKZ_ROOM_CLIENT = roomClient;\n  for (const type of [\'welcome\', \'state\', \'player_joined\', \'player_left\']) {\n    roomClient.addEventListener(type, event => {\n      if (type === \'welcome\' && event.detail?.playerId) window.DARKZ_LOCAL_PLAYER_ID = event.detail.playerId;\n      window.dispatchEvent(new CustomEvent(\'darkz:room-state\', { detail: { ...event.detail, eventType: type } }));\n    });\n  }',
-)
+# The archive replaces bootstrap.js and room-client.js with the tested room bridge.
+game_path = ROOT / "darkzblox/darkdoors/game.js"
 replace_once(
     'darkzblox/darkdoors/game.js',
     'import * as THREE from "three";',
@@ -73,38 +69,39 @@ replace_once(
     ' group.position.set(player.pos.x,0,player.pos.z);return group;\n}',
     ' group.position.set(at.x,0,at.z);upgradeLobbyAvatar(group);return group;\n}',
 )
-replace_once(
-    'darkzblox/darkdoors/game.js',
-    'function makeLobby(){',
-    r'''function upgradeLobbyAvatar(root){
- if(!root)return;
- if(kenneyAvatarModel){for(const child of [...root.children])root.remove(child);const model=kenneyAvatarModel.clone(true);const bounds=new THREE.Box3().setFromObject(model);const size=bounds.getSize(new THREE.Vector3());const scale=2.25/Math.max(.01,size.y);model.scale.setScalar(scale);model.position.y=-bounds.min.y*scale;root.add(model);root.userData.kenneyModel=true;return}
- if(kenneyAvatarPromise)return;
- kenneyAvatarPromise=(async()=>{
-  const response=await fetch("../assets/kenney-blocky-characters/manifest.json",{cache:"force-cache"});
-  if(!response.ok)throw new Error("Kenney CC0 pack ainda não foi importado");
-  const manifest=await response.json();const files=Array.isArray(manifest.models)?manifest.models:[];
-  const candidate=files.find(file=>/\.(glb|gltf)$/i.test(file.path||""));if(!candidate)throw new Error("O pacote não trouxe um GLB/glTF compatível");
-  const url=new URL("../assets/kenney-blocky-characters/"+candidate.path,document.baseURI).href;
-  const loaded=await new GLTFLoader().loadAsync(url);kenneyAvatarModel=loaded.scene;
-  for(const avatarRoot of [lobbyAvatar,...remoteLobbyAvatars.values()])if(avatarRoot)upgradeLobbyAvatar(avatarRoot);
- })().catch(error=>{console.info("DARKZBLOX: modelo Kenney indisponível; mantendo avatar de fallback:",error.message)});
-}
-function syncLobbyPlayers(players){
- if(mode!=="lobby"||!Array.isArray(players))return;
- const seen=new Set();
- for(const item of players){
-  const id=String(item.id||"");if(!id||id===window.DARKZ_LOCAL_PLAYER_ID)continue;seen.add(id);
-  let root=remoteLobbyAvatars.get(id);if(!root){root=makeLobbyAvatar(new THREE.Vector3());remoteLobbyAvatars.set(id,root)}
-  const pos=item.position||{};root.position.lerp(new THREE.Vector3(Number(pos.x)||0,0,Number(pos.z)||0),.7);
- }
- for(const [id,root] of remoteLobbyAvatars){if(!seen.has(id)){scene.remove(root);remoteLobbyAvatars.delete(id)}}
- const me=players.find(item=>String(item.id||"")===window.DARKZ_LOCAL_PLAYER_ID);
- if(me?.position&&lobbyAvatar){const pos=me.position;player.pos.lerp(new THREE.Vector3(Number(pos.x)||0,player.pos.y,Number(pos.z)||0),.22);lobbyAvatar.position.set(player.pos.x,0,player.pos.z)}
-}
-window.addEventListener("darkz:room-state",event=>{const detail=event.detail||{};if(Array.isArray(detail.players))syncLobbyPlayers(detail.players)});
-function makeLobby(){''',
-)
+if 'function syncLobbyPlayers(players)' not in game_path.read_text(encoding="utf-8"):
+        replace_once(
+            'darkzblox/darkdoors/game.js',
+            'function makeLobby(){',
+        r'''function upgradeLobbyAvatar(root){
+     if(!root)return;
+     if(kenneyAvatarModel){for(const child of [...root.children]){root.remove(child);child.traverse?.(node=>{node.geometry?.dispose?.();if(Array.isArray(node.material))node.material.forEach(material=>material.dispose?.());else node.material?.dispose?.()})}const model=kenneyAvatarModel.clone(true);const bounds=new THREE.Box3().setFromObject(model);const size=bounds.getSize(new THREE.Vector3());const scale=2.25/Math.max(.01,size.y);model.scale.setScalar(scale);model.position.y=-bounds.min.y*scale;root.add(model);root.userData.kenneyModel=true;return}
+     if(kenneyAvatarPromise)return;
+     kenneyAvatarPromise=(async()=>{
+      const response=await fetch("../assets/kenney-blocky-characters/manifest.json",{cache:"force-cache"});
+      if(!response.ok)throw new Error("Kenney CC0 pack ainda não foi importado");
+      const manifest=await response.json();const files=Array.isArray(manifest.models)?manifest.models:[];
+      const candidate=files.find(file=>/\.(glb|gltf)$/i.test(file.path||""));if(!candidate)throw new Error("O pacote não trouxe um GLB/glTF compatível");
+      const url=new URL("../assets/kenney-blocky-characters/"+candidate.path,document.baseURI).href;
+      const loaded=await new GLTFLoader().loadAsync(url);kenneyAvatarModel=loaded.scene;
+      for(const avatarRoot of [lobbyAvatar,...remoteLobbyAvatars.values()])if(avatarRoot)upgradeLobbyAvatar(avatarRoot);
+     })().catch(error=>{console.info("DARKZBLOX: modelo Kenney indisponível; mantendo avatar de fallback:",error.message)});
+    }
+    function syncLobbyPlayers(players){
+     if(mode!=="lobby"||!Array.isArray(players))return;
+     const seen=new Set();
+     for(const item of players){
+      const id=String(item.id||"");if(!id||id===window.DARKZ_LOCAL_PLAYER_ID)continue;seen.add(id);
+      let root=remoteLobbyAvatars.get(id);if(!root){root=makeLobbyAvatar(new THREE.Vector3());remoteLobbyAvatars.set(id,root)}
+      const pos=item.position||{};root.userData.networkTarget=new THREE.Vector3(Number(pos.x)||0,0,Number(pos.z)||0);
+     }
+     for(const [id,root] of remoteLobbyAvatars){if(!seen.has(id)){scene.remove(root);remoteLobbyAvatars.delete(id)}}
+     const me=players.find(item=>String(item.id||"")===window.DARKZ_LOCAL_PLAYER_ID);
+     if(me?.position&&lobbyAvatar){const pos=me.position;player.pos.lerp(new THREE.Vector3(Number(pos.x)||0,player.pos.y,Number(pos.z)||0),.22);lobbyAvatar.position.set(player.pos.x,0,player.pos.z)}
+    }
+    window.addEventListener("darkz:room-state",event=>{const detail=event.detail||{};if(Array.isArray(detail.players))syncLobbyPlayers(detail.players)});
+    function makeLobby(){''',
+    )
 replace_once(
     'darkzblox/darkdoors/game.js',
     'lobbyAvatar=null;opened=[];',
@@ -112,9 +109,17 @@ replace_once(
 )
 replace_once(
     'darkzblox/darkdoors/game.js',
-    'const speed=player.running?6.2:4.2;player.pos.addScaledVector(move,speed*dt);',
-    'const speed=player.running?6.2:4.2;if(document.querySelector(".dz-pause-backdrop.is-open"))move.set(0,0,0);if(mode==="lobby"){networkSendElapsed+=dt;if(networkSendElapsed>=1/12){networkSendElapsed=0;const net=window.DARKZ_ROOM_CLIENT;if(net)net.send({type:"input",axisX:move.x*Math.min(1,speed/6),axisZ:move.z*Math.min(1,speed/6),jump:false})}}player.pos.addScaledVector(move,speed*dt);',
+    'if(move.lengthSq())move.normalize();player.running=',
+    'if(move.lengthSq())move.normalize();for(const remote of remoteLobbyAvatars.values()){const target=remote.userData.networkTarget;if(target)remote.position.lerp(target,1-Math.exp(-12*dt))}player.running=',
 )
+game_path_for_network = ROOT / "darkzblox/darkdoors/game.js"
+game_network_source = game_path_for_network.read_text(encoding="utf-8")
+if "networkSendElapsed" not in game_network_source:
+    replace_once(
+        'darkzblox/darkdoors/game.js',
+        'const speed=player.running?6.2:4.2;player.pos.addScaledVector(move,speed*dt);',
+        'const speed=player.running?6.2:4.2;if(document.querySelector(".dz-pause-backdrop.is-open"))move.set(0,0,0);if(mode==="lobby"){networkSendElapsed+=dt;if(networkSendElapsed>=1/12){networkSendElapsed=0;const net=window.DARKZ_ROOM_CLIENT;if(net)net.send({type:"input",axisX:move.x*Math.min(1,speed/6),axisZ:move.z*Math.min(1,speed/6),jump:false})}}player.pos.addScaledVector(move,speed*dt);',
+    )
 replace_once(
     'darkzblox/darkdoors/game.js',
     'const speed=player.running?6.2:4.2;',
@@ -168,8 +173,8 @@ old_serialize = 'canCollide:o.userData.canCollide!==false})),scripts:state.scrip
 new_serialize = 'canCollide:o.userData.canCollide!==false,asset:o.userData.darkzAsset||null})),scripts:state.scripts'
 if old_serialize in studio_engine:
     studio_engine = studio_engine.replace(old_serialize, new_serialize, 1)
-else:
-    raise SystemExit("Could not find Studio serialize scene marker")
+elif new_serialize not in studio_engine:
+    raise SystemExit("Could not find Studio serialize scene marker or its updated form")
 
 start = studio_engine.index('function restoreScene(items){')
 end = studio_engine.index('\nasync function load()', start)
@@ -223,9 +228,10 @@ listener = '''window.addEventListener("darkz:insert-asset",event=>{
   select(object);renderAssets();renderTree();dirty();log("Inserido modelo CC0: "+asset.name+" · "+asset.author);
 });
 '''
-if marker not in studio_engine:
-    raise SystemExit("Could not find Studio asset import event marker")
-studio_engine = studio_engine.replace(marker, marker + listener, 1)
+if listener.strip() not in studio_engine:
+    if marker not in studio_engine:
+        raise SystemExit("Could not find Studio asset import event marker")
+    studio_engine = studio_engine.replace(marker, marker + listener, 1)
 studio_engine_path.write_text(studio_engine, encoding="utf-8")
 
 # Add Kenney CC0 pack entry to static inventory; only GLTF source entries are 360-previewable in this version.
@@ -249,17 +255,16 @@ if not any(item.get("id") == "kenney-blocky-characters-20" for item in assets_da
 assets_path.write_text(json.dumps(assets_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 # Bind Web settings to the running game instead of leaving the UI controls decorative.
-game_path = ROOT / "darkzblox/darkdoors/game.js"
 game = game_path.read_text(encoding="utf-8")
 old_state = "orbitDistance=6.2,lobbyAssetGeneration=0;"
-new_state = "orbitDistance=6.2,cameraSensitivity=.65,masterVolume=1,qualitySetting=\"media\",lobbyAssetGeneration=0;"
+new_state = "orbitDistance=6.2,cameraSensitivity=.65,masterVolume=.8,qualitySetting=\"media\",lobbyAssetGeneration=0;"
 if old_state in game:
     game = game.replace(old_state, new_state, 1)
 if "darkz:setting" not in game:
     game = game.replace("yaw-=dx*.006;pitch=THREE.MathUtils.clamp(pitch+dy*.004,-.12,.78)", "yaw-=dx*.006*cameraSensitivity;pitch=THREE.MathUtils.clamp(pitch+dy*.004*cameraSensitivity,-.12,.78)", 1)
     game = game.replace("yaw-=e.movementX*.0022;pitch=Math.max(-1.35,Math.min(1.35,pitch-e.movementY*.0022))", "yaw-=e.movementX*.0022*cameraSensitivity;pitch=Math.max(-1.35,Math.min(1.35,pitch-e.movementY*.0022*cameraSensitivity))", 1)
     game = game.replace("masterGain.gain.value=.42;", "masterGain.gain.value=.42*masterVolume;", 1)
-    game += "\n\ndocument.addEventListener(\"darkz:setting\", event => {\n const detail=event.detail||{};\n if(Number.isFinite(detail.sensitivity))cameraSensitivity=THREE.MathUtils.clamp(detail.sensitivity,.1,2);\n if(Number.isFinite(detail.volume)){masterVolume=THREE.MathUtils.clamp(detail.volume,0,1);if(masterGain&&audioCtx)masterGain.gain.setTargetAtTime(.42*masterVolume,audioCtx.currentTime,.04)}\n if(typeof detail.quality===\"string\"){qualitySetting=detail.quality;const ratios={baixa:1,media:1.25,alta:1.5,automatica:Math.min(devicePixelRatio||1,1.5)};renderer.setPixelRatio(ratios[qualitySetting]||1.25);renderer.shadowMap.enabled=qualitySetting===\"alta\"}\n});\n"
+    game += "\n\ndocument.addEventListener(\"darkz:setting\", event => {\n const detail=event.detail||{};\n if(Number.isFinite(detail.sensitivity))cameraSensitivity=THREE.MathUtils.clamp(detail.sensitivity,.1,2);\n if(Number.isFinite(detail.volume)){masterVolume=THREE.MathUtils.clamp(detail.volume,0,1);if(masterGain&&audioCtx)masterGain.gain.setTargetAtTime(.42*masterVolume,audioCtx.currentTime,.04)}\n if(typeof detail.quality===\"string\"){qualitySetting=detail.quality.normalize(\"NFD\").replace(/\\p{Diacritic}/gu,\"\").toLowerCase();const ratios={baixa:1,media:1.25,alta:1.5,automatica:Math.min(devicePixelRatio||1,1.5)};renderer.setPixelRatio(ratios[qualitySetting]||1.25);renderer.shadowMap.enabled=qualitySetting===\"alta\"}\n});\n"
 game_path.write_text(game, encoding="utf-8")
 # Add the persistent appearance and approved asset catalog endpoints to the existing DARK LOGIN Worker.
 worker_path = ROOT / "darkzblox/backend/worker.js"

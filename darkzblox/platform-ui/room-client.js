@@ -13,31 +13,66 @@ export class RoomClient extends EventTarget {
     this.runtimeBase = String(runtimeBase || '').replace(/\/$/, '');
     this.fetchImpl = fetchImpl;
     this.WebSocketImpl = WebSocketImpl;
-    this.maxReconnects = maxReconnects;
+    this.maxReconnects = Math.max(0, Math.min(12, Number(maxReconnects) || 0));
     this.socket = null;
     this.options = null;
     this.reconnectCount = 0;
     this.reconnectTimer = null;
     this.closedByUser = false;
     this.lastPlayers = [];
+    this.connecting = false;
   }
 
-  async connect({ token, slug, roomId }) {
-    this.options = { token, slug, roomId };
+  get isConnected() {
+    return !!this.socket && this.socket.readyState === this.WebSocketImpl.OPEN;
+  }
+
+  async connect(options) {
+    const next = {
+      token: String(options?.token || ''),
+      slug: String(options?.slug || ''),
+      roomId: String(options?.roomId || '')
+    };
+    if (!this.runtimeBase || !next.token) throw new Error('Runtime URL e sessão DARK LOGIN são obrigatórios.');
+    // Validate before starting a retry loop.
+    const ticketPath = roomTicketPath(next.slug, next.roomId);
+    this.options = next;
     this.closedByUser = false;
-    if (!this.runtimeBase || !token) throw new Error('Runtime URL e sessão DARK LOGIN são obrigatórios.');
+    if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
+    this.reconnectTimer = null;
+    if (this.isConnected) return;
+    if (this.connecting) return;
+    this.connecting = true;
     this.#emit('status', { state: 'connecting' });
-    const response = await this.fetchImpl(this.runtimeBase + roomTicketPath(slug, roomId), {
-      method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: '{}'
-    });
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok || !result.websocketUrl) throw new Error(result.error || `Falha ao solicitar ticket (${response.status}).`);
-    await this.#openSocket(result.websocketUrl);
+    try {
+      const response = await this.fetchImpl(this.runtimeBase + ticketPath, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${next.token}`, 'Content-Type': 'application/json' },
+        body: '{}'
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.websocketUrl) {
+        throw new Error(result.error || `Falha ao solicitar ticket (${response.status}).`);
+      }
+      await this.#openSocket(result.websocketUrl);
+    } catch (error) {
+      this.connecting = false;
+      if (!this.closedByUser) this.#scheduleReconnect();
+      throw error;
+    } finally {
+      this.connecting = false;
+    }
   }
 
   async #openSocket(url) {
     await new Promise((resolve, reject) => {
-      const socket = new this.WebSocketImpl(url);
+      let socket;
+      try {
+        socket = new this.WebSocketImpl(url);
+      } catch (error) {
+        reject(error);
+        return;
+      }
       this.socket = socket;
       let settled = false;
       const timeout = setTimeout(() => {
@@ -56,6 +91,12 @@ export class RoomClient extends EventTarget {
       }, { once: true });
       socket.addEventListener('message', event => this.#onMessage(event.data));
       socket.addEventListener('close', () => {
+        if (this.socket === socket) this.socket = null;
+        if (!settled) {
+          settled = true;
+          clearTimeout(timeout);
+          reject(new Error('O WebSocket foi fechado durante a conexão.'));
+        }
         this.#emit('status', { state: 'disconnected' });
         if (!this.closedByUser) this.#scheduleReconnect();
       });
@@ -83,7 +124,9 @@ export class RoomClient extends EventTarget {
       this.lastPlayers = message.players;
       this.#emit('players', { players: this.lastPlayers });
     } else if (message.type === 'player_joined' && message.player) {
-      if (!this.lastPlayers.some(player => player.id === message.player.id)) this.lastPlayers = [...this.lastPlayers, message.player];
+      if (!this.lastPlayers.some(player => player.id === message.player.id)) {
+        this.lastPlayers = [...this.lastPlayers, message.player];
+      }
       this.#emit('players', { players: this.lastPlayers });
     } else if (message.type === 'player_left') {
       this.lastPlayers = this.lastPlayers.filter(player => player.id !== message.playerId);
@@ -93,8 +136,9 @@ export class RoomClient extends EventTarget {
   }
 
   #scheduleReconnect() {
-    if (!this.options || this.reconnectTimer || this.reconnectCount >= this.maxReconnects) {
-      if (this.reconnectCount >= this.maxReconnects) this.#emit('status', { state: 'offline', reason: 'max_reconnects' });
+    if (this.closedByUser || !this.options || this.reconnectTimer || this.connecting) return;
+    if (this.reconnectCount >= this.maxReconnects) {
+      this.#emit('status', { state: 'offline', reason: 'max_reconnects' });
       return;
     }
     const delay = Math.min(10000, 500 * (2 ** this.reconnectCount));
@@ -102,26 +146,37 @@ export class RoomClient extends EventTarget {
     this.#emit('status', { state: 'connecting', attempt: this.reconnectCount, delay });
     this.reconnectTimer = setTimeout(async () => {
       this.reconnectTimer = null;
-      try { await this.connect(this.options); }
-      catch (error) {
+      try {
+        await this.connect(this.options);
+      } catch (error) {
         this.#emit('connection_error', { message: error.message });
-        this.#scheduleReconnect();
+        // connect() already schedules the next retry for handshake failures.
       }
     }, delay);
   }
 
   send(message) {
-    if (!this.socket || this.socket.readyState !== this.WebSocketImpl.OPEN) return false;
-    try { this.socket.send(encodeClientMessage(message)); return true; }
-    catch (error) { this.#emit('protocol_error', { error: error.message }); return false; }
+    if (!this.isConnected) return false;
+    try {
+      this.socket.send(encodeClientMessage(message));
+      return true;
+    } catch (error) {
+      this.#emit('protocol_error', { error: error.message });
+      return false;
+    }
   }
 
   close() {
     this.closedByUser = true;
+    this.options = null;
+    this.connecting = false;
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
     this.reconnectTimer = null;
-    this.socket?.close(1000, 'client_leave');
+    const socket = this.socket;
     this.socket = null;
+    socket?.close(1000, 'client_leave');
+    this.lastPlayers = [];
+    this.#emit('status', { state: 'offline', reason: 'client_leave' });
   }
 
   #emit(type, detail) {

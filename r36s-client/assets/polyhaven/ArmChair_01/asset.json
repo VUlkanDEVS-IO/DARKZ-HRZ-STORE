@@ -4,17 +4,28 @@
   "name": "Arm Chair 01",
   "author": "Kirill Sannikov",
   "license": "CC0-1.0",
+  "sourceUrl": "https://polyhaven.com/a/ArmChair_01",
   "sourcePage": "https://polyhaven.com/a/ArmChair_01",
   "format": "gltf",
   "quality": "1k",
-  "units": "millimeters",
+  "units": "meters",
+  "sourceUnits": "millimeters",
   "runtimeScale": 0.001,
+  "dimensions": [
+    0.84843,
+    0.76576,
+    1.06509
+  ],
   "dimensionsMm": [
     848.43,
     765.76,
     1065.09
   ],
   "triangles": 5626,
+  "textureMaxDimension": 1024,
+  "sha256": "32c34811817b70428e2ec85592245d555a20d561c8eb8976c8082233e32204f2",
+  "attribution": "",
+  "reviewStatus": "approved",
   "files": [
     {
       "path": "model.gltf",

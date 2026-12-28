@@ -18,3 +18,5 @@ __pycache__/
 *.pyc
 .cache/
 *.tar.gz
+
+r36s-client/assets/

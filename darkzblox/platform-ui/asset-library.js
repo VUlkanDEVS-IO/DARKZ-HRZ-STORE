@@ -16,6 +16,7 @@ export async function loadPolyHavenModel(asset) {
   const gltf = await loader.loadAsync(modelUrl);
   const model = gltf.scene;
   // Catalog dimensions are in millimeters; Three.js scene units are meters.
+  // Keep that conversion inside the asset root so Studio transforms remain normalized.
   model.scale.setScalar(Number(asset.runtimeScale) || 0.001);
   model.traverse(node => {
     if (node.isMesh) {
@@ -27,8 +28,11 @@ export async function loadPolyHavenModel(asset) {
       }
     }
   });
-  MODEL_CACHE.set(asset.id, model);
-  return model.clone(true);
+  const assetRoot = new THREE.Group();
+  assetRoot.name = `Asset:${asset.id}`;
+  assetRoot.add(model);
+  MODEL_CACHE.set(asset.id, assetRoot);
+  return assetRoot.clone(true);
 }
 
 function element(tag, className, text) {

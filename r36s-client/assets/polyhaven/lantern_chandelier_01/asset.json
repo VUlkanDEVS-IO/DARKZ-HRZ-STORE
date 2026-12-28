@@ -4,17 +4,28 @@
   "name": "Lantern Chandelier 01",
   "author": "Kirill Sannikov",
   "license": "CC0-1.0",
+  "sourceUrl": "https://polyhaven.com/a/lantern_chandelier_01",
   "sourcePage": "https://polyhaven.com/a/lantern_chandelier_01",
   "format": "gltf",
   "quality": "1k",
-  "units": "millimeters",
+  "units": "meters",
+  "sourceUnits": "millimeters",
   "runtimeScale": 0.001,
+  "dimensions": [
+    0.57917,
+    0.57464,
+    0.87759
+  ],
   "dimensionsMm": [
     579.17,
     574.64,
     877.59
   ],
   "triangles": 5971,
+  "textureMaxDimension": 1024,
+  "sha256": "7fa923127186a82ec47cebb589fe7443db797bfcc6f7abc0e44f8dc0a28b938e",
+  "attribution": "",
+  "reviewStatus": "approved",
   "files": [
     {
       "path": "model.gltf",

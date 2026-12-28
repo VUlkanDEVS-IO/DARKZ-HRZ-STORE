@@ -28,7 +28,7 @@ chmod +x "$GODOT_BIN"
 # Import GLTF and texture resources before packaging them into the game PCK.
 "$GODOT_BIN" --headless --editor --path r36s-client --quit
 mkdir -p r36s-client/build
-"$GODOT_BIN" --headless --path r36s-client --export-release "Linux ARM64" build/DARKZBLOX.arm64
+"$GODOT_BIN" --headless --path r36s-client --export-release "Linux ARM64" "$ROOT/r36s-client/build/DARKZBLOX.arm64"
 [[ -x r36s-client/build/DARKZBLOX.arm64 ]]
 [[ -s r36s-client/build/DARKZBLOX.pck ]]
 

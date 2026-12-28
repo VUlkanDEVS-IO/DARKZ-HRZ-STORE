@@ -14,7 +14,7 @@ Native ARM64 client target for ArkOS/PortMaster, 640×480 (4:3), Godot 4 Compati
 
 ## Build
 
-The CI image installs Godot 4.8 stable plus the official Linux ARM64 templates. From the repository root:
+The CI image installs Godot 4.8 stable plus the official Linux ARM64 templates. The build copies the canonical Web asset cache into an ignored temporary `r36s-client/assets/` directory before Godot imports it. From the repository root:
 
 ```sh
 python3 tools/assets/prepare-r36s-assets.py
@@ -29,4 +29,4 @@ Copy the export binary and `.pck` into `ports/DARKZBLOX/` on the SD card. Place 
 
 ## Important limitations
 
-The R36S app is a client foundation, not full Roblox feature parity. The current game runtime admits only experiences that have an approved/published `.DZXP` package; DARKDOORS is not yet published as a multiplayer package. The client therefore shows the server's explicit rejection instead of faking an online lobby. On-device GLB performance, controller variants and HTTPS certificate behavior must be smoke-tested on the actual R36S before a release build is declared stable.
+The R36S app is a client foundation, not full Roblox feature parity. The current game runtime admits only experiences that have an approved/published `.DZXP` package; DARKDOORS is not yet published as a multiplayer package. The client therefore shows the server's explicit rejection instead of faking an online lobby. The shipped models are curated 1K GLTF with PBR maps and bounded triangle/texture dimensions; this slice does not yet generate mesh LODs or GPU-specific ASTC/ETC texture variants. On-device GLB performance, controller variants and HTTPS certificate behavior must be smoke-tested on the actual R36S before a release build is declared stable.

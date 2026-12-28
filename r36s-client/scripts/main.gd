@@ -31,6 +31,8 @@ var camera_slider: HSlider
 var volume_slider: HSlider
 var quality_option: OptionButton
 var avatar_controls: HBoxContainer
+var players_container: VBoxContainer
+var muted_users: Dictionary = {}
 var volume := 0.8
 var camera_sensitivity := 0.65
 var menu_open := false
@@ -135,7 +137,8 @@ func _build_pause(parent: Control) -> void:
 	var help := _button("Controles", Vector2(115, 40)); help.name = "HelpTab"; help.pressed.connect(_show_controls); tabs.add_child(help)
 	var player_list := _button("Jogadores", Vector2(105, 40)); player_list.name = "PlayersTab"; player_list.pressed.connect(_show_players); tabs.add_child(player_list)
 	var appearance_tab := _button("Avatar", Vector2(78, 40)); appearance_tab.name = "AppearanceTab"; appearance_tab.pressed.connect(_show_appearance); tabs.add_child(appearance_tab)
-	var menu_body := Label.new(); menu_body.name = "MenuBody"; menu_body.text = "Lobby em terceira pessoa. Os jogadores exibidos vêm da sala online."; menu_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; menu_body.custom_minimum_size = Vector2(0, 72); column.add_child(menu_body)
+	var menu_body := Label.new(); menu_body.name = "MenuBody"; menu_body.text = "Lobby em terceira pessoa. Os jogadores exibidos vêm da sala online."; menu_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; menu_body.custom_minimum_size = Vector2(0, 48); column.add_child(menu_body)
+	players_container = VBoxContainer.new(); players_container.name = "PlayersContainer"; players_container.add_theme_constant_override("separation", 4); column.add_child(players_container)
 	avatar_controls = HBoxContainer.new(); avatar_controls.name = "AvatarControls"; avatar_controls.visible = false; column.add_child(avatar_controls)
 	var skin_button := _button("Tom de pele", Vector2(112, 38)); skin_button.pressed.connect(func(): _cycle_appearance("skinTone")); avatar_controls.add_child(skin_button)
 	var shirt_button := _button("Camisa", Vector2(88, 38)); shirt_button.pressed.connect(func(): _cycle_appearance("shirtColor")); avatar_controls.add_child(shirt_button)
@@ -225,7 +228,9 @@ func _on_players_updated(players: Array) -> void:
 	if menu_open: _show_players()
 
 func _on_chat_message(message: Dictionary) -> void:
-	chat_log.append_text("[b]%s:[/b] %s\n" % [String(message.get("username", "Jogador")), String(message.get("body", ""))])
+	var username := String(message.get("username", "Jogador"))
+	if muted_users.has(username): return
+	chat_log.append_text("[b]%s:[/b] %s\n" % [username, String(message.get("body", ""))])
 
 func _on_network_status(state: String, message: String) -> void:
 	_set_status(message)
@@ -262,25 +267,49 @@ func _toggle_chat() -> void:
 		else: chat_input.grab_focus()
 
 func _show_players() -> void:
-	settings_controls.visible = false; avatar_controls.visible = false
+	settings_controls.visible = false; avatar_controls.visible = false; players_container.visible = true
 	var label := menu_panel.find_child("MenuBody", true, false) as Label
-	var player_names: Array[String] = []
-	for player in remote_players.values(): player_names.append(String(player.get("username", "Jogador")))
-	if label: label.text = "JOGADORES NA SALA\n" + ("\n".join(player_names) if not player_names.is_empty() else "Nenhum outro jogador confirmado pelo servidor.")
+	for child in players_container.get_children(): child.queue_free()
+	if remote_players.is_empty():
+		if label: label.text = "JOGADORES NA SALA\nNenhum outro jogador confirmado pelo servidor."
+		return
+	if label: label.text = "JOGADORES NA SALA · PRESENÇA REAL DO SERVIDOR"
+	for player in remote_players.values():
+		var username := String(player.get("username", "Jogador"))
+		var row := HBoxContainer.new(); players_container.add_child(row)
+		var name_label := Label.new(); name_label.text = username; name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(name_label)
+		var add_button := _button("Adicionar", Vector2(94, 32)); add_button.disabled = username.is_empty() or username == String(network.profile.get("username", "")); add_button.pressed.connect(_add_friend.bind(username, add_button)); row.add_child(add_button)
+		var mute_button := _button("Ativar" if muted_users.has(username) else "Silenciar", Vector2(94, 32)); mute_button.pressed.connect(_toggle_mute.bind(username, mute_button)); row.add_child(mute_button)
+
+func _add_friend(username: String, button: Button) -> void:
+	button.disabled = true
+	var result := await network.request_friend(username)
+	if result.get("ok", false):
+		button.text = "Enviado"
+		_set_status("Solicitação de amizade enviada para " + username + ".")
+	else:
+		button.disabled = false
+		_set_status(String(result.get("error", "Não foi possível adicionar " + username + ".")))
+
+func _toggle_mute(username: String, button: Button) -> void:
+	if muted_users.has(username): muted_users.erase(username)
+	else: muted_users[username] = true
+	button.text = "Ativar" if muted_users.has(username) else "Silenciar"
+	_set_status(username + (" foi silenciado neste dispositivo." if muted_users.has(username) else " foi reativado."))
 
 func _show_settings() -> void:
-	avatar_controls.visible = false; settings_controls.visible = true
+	avatar_controls.visible = false; settings_controls.visible = true; players_container.visible = false
 	var label := menu_panel.find_child("MenuBody", true, false) as Label
 	if label: label.text = "CONFIGURAÇÕES DO CLIENTE PORTÁTIL\nQualidade limitada para manter estabilidade em 640×480."
 	camera_slider.grab_focus()
 
 func _show_controls() -> void:
-	settings_controls.visible = false; avatar_controls.visible = false
+	settings_controls.visible = false; avatar_controls.visible = false; players_container.visible = false
 	var label := menu_panel.find_child("MenuBody", true, false) as Label
 	if label: label.text = "D-PAD: navegar / mover\nANALÓGICO ESQUERDO: mover\nANALÓGICO DIREITO: orbitar câmera\nB: confirmar · A: voltar\nX: interagir · Y: ação rápida\nL/R: trocar painel\nSTART: menu · SELECT: chat"
 
 func _show_appearance() -> void:
-	settings_controls.visible = false; avatar_controls.visible = true
+	settings_controls.visible = false; avatar_controls.visible = true; players_container.visible = false
 	var label := menu_panel.find_child("MenuBody", true, false) as Label
 	if label: label.text = "AVATAR COMPARTILHADO\nUse os botões abaixo para alternar pele, camisa e calça. As alterações são salvas no DARK LOGIN e carregadas na Web e no R36S."
 	var skin_button := avatar_controls.get_child(0) as Control

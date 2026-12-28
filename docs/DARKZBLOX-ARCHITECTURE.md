@@ -34,7 +34,7 @@
 
 ## Assets e qualidade
 
-`darkzblox/assets/catalog.json` lista modelos Poly Haven CC0. O Studio pré-visualiza em 360°, importa o modelo para a cena e anota no projeto `sourceId`, autor, licença, unidades, dimensões e orçamento de triângulos. O downloader `tools/assets/download-polyhaven.py` utiliza o User-Agent exigido pela API, materializa o glTF 1K e todos os buffers/texturas como caminhos relativos e gera hashes SHA-256. O importador `tools/assets/import-kenney.py` valida a estrutura ZIP antes de extrair os modelos CC0. O manifesto `tools/assets/validate-manifest.mjs` recusa licença desconhecida, unidade diferente de metros, assets sem origem/hash e assets acima dos limites definidos. O pacote Kenney Blocky Characters é CC0 e tem workflow que o baixa da fonte oficial, calcula SHA-256 e importa o conteúdo preservando paths.
+`darkzblox/assets/catalog.json` lista modelos Poly Haven CC0. O Studio pré-visualiza em 360°, importa o modelo para a cena e anota no projeto `sourceId`, autor, licença, unidades, dimensões e orçamento de triângulos. O downloader `tools/assets/download-polyhaven.py` utiliza o User-Agent exigido pela API, materializa o glTF 1K e todos os buffers/texturas como caminhos relativos e gera hashes SHA-256. O importador `tools/assets/import-kenney.py` valida a estrutura ZIP antes de extrair os modelos CC0. O manifesto `tools/assets/validate-manifest.mjs` recusa licença desconhecida, unidade diferente de metros, assets sem origem/hash e assets acima dos limites definidos. O pacote Kenney Blocky Characters é CC0 e tem workflow que o baixa da fonte oficial, calcula SHA-256 e importa o conteúdo preservando paths. A cópia canônica fica em `darkzblox/assets`; o build copia para `r36s-client/assets` temporariamente, sem duplicar o acervo no Git.
 
 ## R36S
 
@@ -50,3 +50,18 @@ O alvo definido é 640×480, renderer Compatibility, movimento por analógico es
 ## Cloudflare e custo
 
 Workers, D1 e Durable Objects continuam sendo os serviços ativos. R2 ainda precisa de assinatura/ativação no painel. A documentação oficial de R2 exige adicionar uma assinatura pelo fluxo de checkout e informa que o produto inclui franquia mensal gratuita, com cobrança por uso acima dela; portanto, a meta é *free tier*, não custo zero garantido. Consulte https://developers.cloudflare.com/r2/get-started/ e https://developers.cloudflare.com/r2/pricing/ antes de ativar.
+
+## Local tunnels (development only)
+
+```sh
+# Run the existing auth Worker locally
+cd darkzblox/backend && npx wrangler dev --local --port 8787
+# In another terminal, expose it temporarily for a device test
+cloudflared tunnel --url http://localhost:8787
+```
+
+Use Tailscale for private PC↔R36S troubleshooting on the same tailnet. Pinggy/ngrok can be substituted for temporary HTTP/WebSocket forwarding. Do not promote tunnel URLs to production configuration.
+
+## Current acceptance boundary
+
+The Web/R36S clients share DARK LOGIN, D1 appearance storage, room tickets and `websocket-v1` room messages. The Web lobby uses bundled CC0 GLTF assets and sends movement at 12 Hz; R36S is a separate Godot Compatibility client at 640×480 with native gamepad focus. The R36S client and room protocol are implemented, but the general `.DZXP` game-package downloader/runtime and production matchmaking/DataStore are not part of this delivery. DARKDOORS remains local until a reviewed package is published and the room runtime accepts it.

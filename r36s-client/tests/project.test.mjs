@@ -16,12 +16,12 @@ test('R36S viewport uses the required 640x480 Compatibility renderer', () => {
 test('controller mappings preserve B=confirm, A=back, Start=menu and Select=chat', () => {
   assert.match(project, /ui_accept=.*button_index":1/);
   assert.match(project, /ui_cancel=.*button_index":0/);
-  assert.match(project, /pause_game=.*button_index":6/);
-  assert.match(project, /toggle_chat=.*button_index":4/);
+  assert.match(project, /pause_game=.*button_index":7/);
+  assert.match(project, /toggle_chat=.*button_index":6/);
   assert.match(project, /interact=.*button_index":2/);
   assert.match(project, /quick_action=.*button_index":3/);
-  assert.match(project, /previous_panel=.*button_index":9/);
-  assert.match(project, /next_panel=.*button_index":10/);
+  assert.match(project, /previous_panel=.*button_index":4/);
+  assert.match(project, /next_panel=.*button_index":5/);
 });
 
 test('native client uses the shared runtime ticket route and 12 Hz replication', () => {
@@ -47,8 +47,8 @@ test('asset and avatar discovery recurse into the original nested Kenney archive
   assert.match(avatar, /_collect_models\(path, matches\)/);
 });
 
-test('ARM64 workflow exports relative to the project and requires both executable and PCK', () => {
-  assert.match(buildScript, /--export-release "Linux ARM64" build\/DARKZBLOX\.arm64/);
+test('ARM64 workflow exports to the project build directory and requires both executable and PCK', () => {
+  assert.match(buildScript, /--export-release "Linux ARM64" "\$ROOT\/r36s-client\/build\/DARKZBLOX\.arm64"/);
   assert.match(buildScript, /DARKZBLOX\.pck/);
   assert.doesNotMatch(buildScript, /\|\| true/);
 });
@@ -134,4 +134,42 @@ test("R36S uses bundled Poly Haven PBR models before downloading", () => {
 test('R36S reset requests an authoritative respawn instead of teleporting locally', () => {
   assert.match(network, /func send_respawn\(\) -> bool:[\s\S]*?\"type\": \"respawn\"/);
   assert.match(main, /func _reset_avatar\(\)[\s\S]*?network\.send_respawn\(\)/);
+});
+
+
+test('R36S player list uses the existing DARK LOGIN friend request endpoint and local mute list', () => {
+  assert.match(network, /func request_friend\(username: String\)/);
+  assert.match(network, /\/api\/friends\/request/);
+  assert.match(main, /players_container/);
+  assert.match(main, /_add_friend\.bind\(username, add_button\)/);
+  assert.match(main, /muted_users/);
+});
+
+test('R36S obtains fresh tickets and retries WebSocket handshakes before first connect', () => {
+  assert.match(network, /disconnect_room\(false\)[\s\S]*socket = WebSocketPeer\.new\(\)[\s\S]*connect_to_url/);
+  assert.match(network, /connection_requested := false/);
+  assert.match(network, /STATE_CLOSED and connection_requested/);
+  assert.match(network, /await connect_room\(room_slug, room_id, true\)/);
+});
+
+test('Kenney fallback archive rejects traversal and enforces archive/extraction budgets', () => {
+  assert.match(assetLoader, /zip_bytes\.size\(\) > 32 \* 1024 \* 1024/);
+  assert.match(assetLoader, /extracted_bytes > 64 \* 1024 \* 1024/);
+  assert.match(assetLoader, /relative\.begins_with\("\/"\)/);
+  assert.match(assetLoader, /relative\.contains\(":"\)/);
+  assert.match(assetLoader, /parts\.has\("\.\."\)/);
+});
+
+
+test('controller map assigns Start, Select and shoulder buttons to their requested actions', () => {
+  assert.match(project, /pause_game=.*button_index":7/);
+  assert.match(project, /toggle_chat=.*button_index":6/);
+  assert.match(project, /previous_panel=.*button_index":4/);
+  assert.match(project, /next_panel=.*button_index":5/);
+});
+
+test('Kenney ZIP importer rejects Windows drive paths as well as traversal', () => {
+  const importer = readFileSync(new URL('../../tools/assets/import-kenney.py', import.meta.url), 'utf8');
+  assert.match(importer, /drive_prefix/);
+  assert.match(importer, /any\(":" in part for part in path\.parts\)/);
 });

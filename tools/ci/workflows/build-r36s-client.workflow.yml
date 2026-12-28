@@ -11,7 +11,11 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Prepare shared assets for the native client
+      - name: Import canonical CC0 source assets
+        run: |
+          python3 tools/assets/import-kenney.py
+          python3 tools/assets/download-polyhaven.py
+      - name: Prepare ignored native asset workspace
         run: python3 tools/assets/prepare-r36s-assets.py
       - name: Export ARM64 and create PortMaster package
         run: bash tools/build-r36s.sh
