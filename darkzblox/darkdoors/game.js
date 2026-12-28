@@ -160,9 +160,11 @@ function triggerEntity(){if(entity||mode!=="playing")return;chasePhase="warning"
 function die(reason){health=0;$("#health").textContent="0";$("#death-reason").textContent=reason;$("#death-screen").classList.remove("hidden");mode="dead";playSfx("impact");stopAmbient();document.exitPointerLock?.()}
 function restart(){hideSpot=false;chasePhase="idle";stopAmbient();startAmbient();$("#start-screen").classList.add("hidden");makeLobby();toggleMenu(false);$("#death-screen").classList.add("hidden");$("#win-screen").classList.add("hidden");$("#start-screen").classList.add("hidden");}
 function lock(){if(mode==="playing")canvas.requestPointerLock?.()}
-$("#start").addEventListener("click",()=>{$("#start-screen").classList.add("hidden");initAudio();startAmbient();makeLobby();});
+$("#start").addEventListener("click",()=>{$("#start-screen").classList.add("hidden");initAudio();startAmbient();makeLobby();canvas.focus({preventScroll:true});});
 $("#retry").addEventListener("click",()=>{restart();lock()});$("#again").addEventListener("click",()=>{restart();lock()});
 canvas.addEventListener("click",()=>{if(mode==="playing")lock()});
+canvas.setAttribute("tabindex","0");
+canvas.addEventListener("pointerdown",()=>{if(mode==="lobby")canvas.focus({preventScroll:true})});
 // Lobby orbit is handled by LobbyOrbitInput: right-button drag only, without pointer lock.
 document.addEventListener("pointerlockchange",()=>{locked=document.pointerLockElement===canvas});
 document.addEventListener("mousemove",e=>{if(!locked)return;yaw-=e.movementX*.0022*cameraSensitivity;pitch=Math.max(-1.35,Math.min(1.35,pitch-e.movementY*.0022*cameraSensitivity))});
@@ -247,8 +249,8 @@ function appendChatMessage(name,message,kind="player"){
  const list=$("#chat-messages");if(!list)return;const row=document.createElement("div");row.className="chat-message "+kind;
  const who=document.createElement("b");who.textContent=name;const body=document.createElement("span");body.textContent=message;row.append(who,body);list.append(row);list.scrollTop=list.scrollHeight;while(list.children.length>40)list.firstElementChild.remove();
 }
-function toggleChat(force){const panel=$("#chat-panel");if(!panel)return;const open=typeof force==="boolean"?force:!panel.classList.contains("chat-open");panel.classList.toggle("chat-open",open);$("#chat-toggle")?.setAttribute("aria-pressed",String(open));if(open)$("#chat-input")?.focus();else $("#chat-input")?.blur()}
-function toggleMenu(force){const panel=$("#menu-panel");if(!panel)return;const open=typeof force==="boolean"?force:!panel.classList.contains("menu-open");panel.classList.toggle("menu-open",open);$("#menu-toggle")?.setAttribute("aria-expanded",String(open))}
+function toggleChat(force){const panel=$("#chat-panel");if(!panel)return;const open=typeof force==="boolean"?force:!panel.classList.contains("chat-open");panel.classList.toggle("chat-open",open);$("#chat-toggle")?.setAttribute("aria-pressed",String(open));if(open)$("#chat-input")?.focus();else{$("#chat-input")?.blur();if(mode==="lobby")canvas.focus({preventScroll:true})}}
+function toggleMenu(force){const panel=$("#menu-panel");if(!panel)return;const open=typeof force==="boolean"?force:!panel.classList.contains("menu-open");panel.classList.toggle("menu-open",open);$("#menu-toggle")?.setAttribute("aria-expanded",String(open));if(!open&&mode==="lobby")canvas.focus({preventScroll:true})}
 $("#menu-toggle")?.addEventListener("click",()=>toggleMenu());$("#chat-toggle")?.addEventListener("click",()=>toggleChat());
 $("#menu-resume")?.addEventListener("click",()=>toggleMenu(false));$("#menu-restart")?.addEventListener("click",()=>{toggleMenu(false);restart()});
 $("#chat-form")?.addEventListener("submit",e=>{e.preventDefault();const input=$("#chat-input"),message=input.value.trim();if(!message)return;appendChatMessage("Você",message);input.value=""});
