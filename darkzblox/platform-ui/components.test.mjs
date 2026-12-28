@@ -125,3 +125,43 @@ test('RoomClient emits normalized player snapshots and real server chat frames',
   assert.equal(chats.at(-1).body, 'olá');
   room.close();
 });
+
+
+test('Core UI starts with folded chat and keeps the unread badge behavior', async () => {
+  const fs = await import('node:fs/promises');
+  const source = await fs.readFile(new URL('./components.js', import.meta.url), 'utf8');
+  const css = await fs.readFile(new URL('./theme.css', import.meta.url), 'utf8');
+  assert.match(source, /let chatVisible = false/);
+  assert.match(source, /setChatVisible\(false\)/);
+  assert.match(source, /data-unread/);
+  assert.match(css, /\.dz-chat:not\(\.is-open\) \.dz-chat-head/);
+});
+
+test('Web and R36S client settings are persisted and dispatched to the game runtime', async () => {
+  const fs = await import('node:fs/promises');
+  const source = await fs.readFile(new URL('./components.js', import.meta.url), 'utf8');
+  assert.match(source, /darkzblox\.client\.settings\.\$\{deviceMode\}\.v1/);
+  assert.match(source, /localStorage\.setItem\(settingsKey/);
+  assert.match(source, /sensitivity: value/);
+  assert.match(source, /volume: value/);
+  assert.match(source, /quality: event\.target\.value/);
+  assert.match(source, /fullscreen: event\.target\.value/);
+});
+
+test('chat names are assigned a stable visual color and player cards accept safe avatar thumbnails', async () => {
+  const fs = await import('node:fs/promises');
+  const source = await fs.readFile(new URL('./components.js', import.meta.url), 'utf8');
+  assert.match(source, /usernameColor\(message\.username/);
+  assert.match(source, /function playerAvatarMarkup/);
+  assert.match(source, /data:image\\\\\\//);
+});
+
+test('avatar renderer has a low-power path for R36S and balanced PBR lighting', async () => {
+  const fs = await import('node:fs/promises');
+  const source = await fs.readFile(new URL('./avatar-renderer.js', import.meta.url), 'utf8');
+  assert.match(source, /powerPreference: lowPower \? 'low-power'/);
+  assert.match(source, /setPixelRatio\(lowPower \? 1/);
+  assert.match(source, /HemisphereLight/);
+  assert.match(source, /DirectionalLight/);
+  assert.match(source, /MeshStandardMaterial/);
+});
