@@ -94,9 +94,54 @@ export function applyAuthoritativeInput(player, input, nowMs) {
   return player.position;
 }
 
+function toJsonCompatible(value, depth = 0, seen = new WeakSet()) {
+  if (depth > 6) throw new TypeError("Payload nesting limit exceeded.");
+  if (value === null || typeof value === "string" || typeof value === "boolean" || typeof value === "number") return value;
+  if (typeof value !== "object") throw new TypeError("Unsupported payload value.");
+  if (seen.has(value)) throw new TypeError("Circular payload.");
+  seen.add(value);
+  let output;
+  if (value instanceof Map) {
+    if (value.size > 64) throw new TypeError("Payload object is too large.");
+    output = Object.create(null);
+    for (const [key, item] of value.entries()) {
+      if (typeof key !== "string" || ["__proto__", "prototype", "constructor"].includes(key)) {
+        throw new TypeError("Invalid payload key.");
+      }
+      output[key] = toJsonCompatible(item, depth + 1, seen);
+    }
+  } else if (typeof value.entries === "function" && typeof value.keys === "function" &&
+      typeof value.get === "function" && Number.isSafeInteger(value.size)) {
+    const entries = [...value.entries()];
+    if (entries.length > 64) throw new TypeError("Payload object is too large.");
+    output = Object.create(null);
+    for (const [rawKey, item] of entries) {
+      if (!(typeof rawKey === "string" || typeof rawKey === "number")) throw new TypeError("Invalid payload key.");
+      const key = String(rawKey);
+      if (["__proto__", "prototype", "constructor"].includes(key)) throw new TypeError("Invalid payload key.");
+      output[key] = toJsonCompatible(item, depth + 1, seen);
+    }
+  } else if (Array.isArray(value)) {
+    if (value.length > 64) throw new TypeError("Payload array is too large.");
+    output = value.map(item => toJsonCompatible(item, depth + 1, seen));
+  } else {
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) throw new TypeError("Unsupported payload object.");
+    const entries = Object.entries(value);
+    if (entries.length > 64) throw new TypeError("Payload object is too large.");
+    output = Object.create(null);
+    for (const [key, item] of entries) {
+      if (["__proto__", "prototype", "constructor"].includes(key)) throw new TypeError("Invalid payload key.");
+      output[key] = toJsonCompatible(item, depth + 1, seen);
+    }
+  }
+  seen.delete(value);
+  return output;
+}
+
 export function safeJsonValue(value, maxBytes = ROOM_LIMITS.maxCustomPayloadBytes) {
   let encoded;
-  try { encoded = JSON.stringify(value ?? null); } catch { return { ok: false, value: null }; }
+  try { encoded = JSON.stringify(toJsonCompatible(value ?? null)); } catch { return { ok: false, value: null }; }
   if (new TextEncoder().encode(encoded).byteLength > maxBytes) return { ok: false, value: null };
   let parsed;
   try { parsed = JSON.parse(encoded); } catch { return { ok: false, value: null }; }

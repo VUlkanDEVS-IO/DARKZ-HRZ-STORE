@@ -59,3 +59,38 @@ test("server chat filter masks profanities without matching inside ordinary word
   assert.equal(filterChatText("isso é filho da puta."), "isso é ***** ** ****.");
   assert.equal(filterChatText("meu computador está pronto"), "meu computador está pronto");
 });
+
+test("server payload converts Luau-style Map tables into bounded JSON objects", () => {
+  const payload = new Map([
+    ["playerId", "player-1"],
+    ["stats", new Map([["score", 12]])],
+    ["items", ["key", "map"]],
+  ]);
+  assert.deepEqual(safeJsonValue(payload), {
+    ok: true,
+    value: { playerId: "player-1", stats: { score: 12 }, items: ["key", "map"] },
+  });
+});
+
+test("server payload rejects unsafe Map keys and circular values", () => {
+  assert.equal(safeJsonValue(new Map([["constructor", "bad"]])).ok, false);
+  const circular = new Map();
+  circular.set("self", circular);
+  assert.equal(safeJsonValue(circular).ok, false);
+});
+
+test("server payload converts Luau table wrappers through their entries API", () => {
+  const luaTable = {
+    size: 2,
+    get() {},
+    keys() { return ["playerId", "username"]; },
+    *entries() {
+      yield ["playerId", "player-2"];
+      yield ["username", "staging_beta"];
+    },
+  };
+  assert.deepEqual(safeJsonValue(luaTable), {
+    ok: true,
+    value: { playerId: "player-2", username: "staging_beta" },
+  });
+});

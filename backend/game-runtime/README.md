@@ -72,4 +72,26 @@ The runtime is a separate Worker and does not replace or modify the DARK LOGIN W
 
 The integration tests in test/auth-ticket-contract.test.mjs cover hash compatibility, bearer parsing, expired/banned sessions, ticket issuance, one-use consumption, and revoked sessions.
 
-No deployment is part of this integration step. Validate CI and the shared-D1 contract first; deploy only after an explicit deployment review.
+No production deployment or merge is part of this integration step. Isolated staging validation is documented below; production deployment remains gated on an explicit review.
+
+## Cloudflare Workers WASM loading
+
+`luau-web@1.5.1` embeds its JSPI WebAssembly bytes in JavaScript and normally calls `WebAssembly.instantiate()` with raw bytes. Cloudflare Workers requires a precompiled `WebAssembly.Module` for this path. The repository therefore vendors the upstream JSPI module at `vendor/luau-web/Luau.Web.JSPI.wasm` (MIT license preserved) and imports it as a Wrangler `CompiledWasm` module. `InternalLuauWasmModule.instantiateWasm` supplies a `WebAssembly.Instance` to the library's loader. This path was verified on the deployed Workers runtime, where `WebAssembly.Suspending` and `WebAssembly.promising` are available.
+
+`safeJsonValue` also recognizes the Luau table wrapper API (`entries`, `keys`, `get`, `size`) and converts nested Luau tables into bounded plain JSON objects. It continues to reject unsafe keys, cycles, excessive depth, and oversized payloads.
+
+## Real Cloudflare staging validation
+
+A separate staging Worker and D1 database were used; production DARK LOGIN, production D1, and `main` were not changed. The staging D1 contains synthetic users and a synthetic playable project only.
+
+Validated against real Cloudflare Worker, D1, Durable Objects, and WebSockets:
+
+- Social Lobby: two synthetic users joined; presence, movement replication, chat broadcast, disconnect, and reconnect were observed.
+- Authoritative game room: eight simultaneous clients joined; movement and chat replicated; the ninth connection was rejected with HTTP 409; reconnect replaced the old socket (close code 4001); a freed slot admitted a fresh ticket.
+- Tickets: first use succeeded, replay returned 401, a ticket older than 60 seconds returned 401, and a ticket whose issuing DARK LOGIN session was revoked before connection returned 401.
+- Luau: a server script executed in the room Durable Object and emitted `DARKZ.Broadcast` join events to two connected clients. Luau table payloads were verified as structured JSON objects, not empty objects.
+- D1 verification after cleanup: 9 synthetic users, 8 active synthetic sessions (one intentionally revoked during the revocation test), 0 pending tickets, and 0 ticket-auth bindings.
+
+The staging room tests use a project manifest with a server Luau script. The separate no-script networking test also exercised the room lifecycle without initializing Luau.
+
+The staging deployment is not a production deployment and does not change the production Worker or the `main` branch. The staging-specific Wrangler config and test harness are kept outside the tracked integration branch.

@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
-import { LuauState } from "luau-web";
+import luauWasm from "../vendor/luau-web/Luau.Web.JSPI.wasm";
+import { InternalLuauWasmModule, LuauState } from "luau-web";
 import { authenticateDarkLoginSession } from "./auth-contract.mjs";
 import { issueOneTimeTicket, consumeOneTimeTicket } from "./ticket-contract.mjs";
 import { parseAvatarLoadout, DEFAULT_AVATAR_LOADOUT } from "./platform-core.mjs";
@@ -11,6 +12,11 @@ import {
   safeJsonValue,
   updateRateWindow,
 } from "./room-core.mjs";
+
+InternalLuauWasmModule.instantiateWasm = (imports, receiveInstance) => {
+  receiveInstance(new WebAssembly.Instance(luauWasm, imports));
+  return {};
+};
 
 const ORIGIN = "https://vulkandevs-io.github.io";
 const CORS = {
