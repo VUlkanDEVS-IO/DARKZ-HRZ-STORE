@@ -84,33 +84,47 @@ function friendAvatarMarkup(person){
 }
 function friendCardMarkup(person,action,label,meta){
  const username=String(person.username||"");
- return '<article class="friend-card">'+friendAvatarMarkup(person)+'<div class="friend-copy"><strong>'+escapeHTML(person.display_name||username)+'</strong><span>@'+escapeHTML(username)+'</span><small>'+escapeHTML(meta||"")+'</small></div><button class="button button-outline friend-action" type="button" data-friend-action="'+action+'" data-friend-username="'+escapeHTML(username)+'">'+label+'</button></article>';
+ return '<article class="friend-card">'+friendAvatarMarkup(person)+'<div class="friend-copy"><strong>'+escapeHTML(person.display_name||username)+'</strong><span>@'+escapeHTML(username)+'</span><small>'+escapeHTML(meta||"")+'</small></div><div class="friend-card-actions"><button class="button button-outline friend-action" type="button" data-friend-action="'+action+'" data-friend-username="'+escapeHTML(username)+'">'+label+'</button><button class="button button-quiet" type="button" disabled title="Mensagens diretas ainda não estão disponíveis">Mensagem</button><button class="button button-quiet" type="button" disabled title="Convites de jogo ainda não estão disponíveis">Entrar no jogo</button></div></article>';
+}
+function switchFriendsTab(tab){
+ const allowed=["friends","following","followers","requests"],target=allowed.includes(tab)?tab:"friends";
+ state.friendsTab=target;
+ $$("[data-friends-tab]").forEach(button=>{const active=button.dataset.friendsTab===target;button.classList.toggle("active",active);button.setAttribute("aria-selected",String(active));});
+ ["friends","following","followers","requests"].forEach(name=>{const panel=$("#friends-panel-"+name);if(panel)panel.hidden=name!==target;});
 }
 function renderFriends(){
  const guest=$("#friends-guest"),content=$("#friends-content");
  if(!guest||!content)return;
  const signed=!!state.profile;
  guest.hidden=signed;content.hidden=!signed;
- if(!signed)return;
+ if(!signed){renderHomeFriends();return;}
  const requestForm=$("#friend-request-form");
  if(requestForm)requestForm.querySelectorAll("input,button").forEach(el=>el.disabled=!ONLINE);
  const note=$("#friends-note");
  if(note)note.textContent=!ONLINE
   ?"Amigos na nuvem exigem uma conta DARK LOGIN conectada. O modo local não simula presença."
-  :"Amigos e solicitações vêm do DARK LOGIN. O horário abaixo é o último acesso registrado, não presença em tempo real.";
+  :"A lista de amigos e as solicitações vêm do DARK LOGIN. O status de presença em tempo real ainda não está disponível.";
  const data=state.friends||{friends:[],incoming_requests:[],outgoing_requests:[]};
+ const friends=data.friends||[],incoming=data.incoming_requests||[],outgoing=data.outgoing_requests||[];
+ const badge=$("#friends-request-badge");
+ if(badge){badge.textContent=incoming.length>99?"99+":String(incoming.length);badge.hidden=incoming.length===0;}
  $("#friends-list").innerHTML=state.friendsBusy
   ?'<p class="friends-empty">Carregando seus amigos…</p>'
-  :((data.friends||[]).length?(data.friends||[]).map(person=>friendCardMarkup(person,"remove","Remover",lastSeenLabel(person.last_seen_at))).join(""):'<p class="friends-empty">Você ainda não tem amigos adicionados.</p>');
+  :(friends.length?friends.map(person=>friendCardMarkup(person,"remove","Remover",lastSeenLabel(person.last_seen_at))).join(""):'<p class="friends-empty">Você ainda não tem amigos adicionados.</p>');
  $("#friends-incoming").innerHTML=state.friendsBusy
   ?'<p class="friends-empty">Carregando solicitações…</p>'
-  :((data.incoming_requests||[]).length?(data.incoming_requests||[]).map(person=>'<article class="friend-card">'+friendAvatarMarkup(person)+'<div class="friend-copy"><strong>'+escapeHTML(person.display_name||person.username)+'</strong><span>@'+escapeHTML(person.username)+'</span><small>Solicitação recebida</small></div><div class="friend-actions"><button class="button button-green friend-action" type="button" data-friend-action="accept" data-friend-username="'+escapeHTML(person.username)+'">Aceitar</button><button class="button button-outline friend-action" type="button" data-friend-action="decline" data-friend-username="'+escapeHTML(person.username)+'">Recusar</button></div></article>').join(""):'<p class="friends-empty">Nenhuma solicitação recebida.</p>');
+  :(incoming.length?incoming.map(person=>'<article class="friend-card">'+friendAvatarMarkup(person)+'<div class="friend-copy"><strong>'+escapeHTML(person.display_name||person.username)+'</strong><span>@'+escapeHTML(person.username)+'</span><small>Solicitação recebida</small></div><div class="friend-actions"><button class="button button-green friend-action" type="button" data-friend-action="accept" data-friend-username="'+escapeHTML(person.username)+'">Aceitar</button><button class="button button-outline friend-action" type="button" data-friend-action="decline" data-friend-username="'+escapeHTML(person.username)+'">Recusar</button></div></article>').join(""):'<p class="friends-empty">Nenhuma solicitação recebida.</p>');
  $("#friends-outgoing").innerHTML=state.friendsBusy
   ?'<p class="friends-empty">Carregando solicitações…</p>'
-  :((data.outgoing_requests||[]).length?(data.outgoing_requests||[]).map(person=>friendCardMarkup(person,"cancel","Cancelar","Aguardando resposta")).join(""):'<p class="friends-empty">Nenhuma solicitação enviada.</p>');
+  :(outgoing.length?outgoing.map(person=>friendCardMarkup(person,"cancel","Cancelar","Aguardando resposta")).join(""):'<p class="friends-empty">Nenhuma solicitação enviada.</p>');
+ const following=Array.isArray(data.following)?data.following:[];
+ const followers=Array.isArray(data.followers)?data.followers:[];
+ $("#friends-following").innerHTML=following.length?following.map(person=>friendCardMarkup(person,"unfollow","Deixar de seguir",lastSeenLabel(person.last_seen_at))).join(""):'<p class="friends-empty">A API atual do DARK LOGIN ainda não fornece uma lista de pessoas seguidas.</p>';
+ $("#friends-followers").innerHTML=followers.length?followers.map(person=>friendCardMarkup(person,"noop","Seguindo",lastSeenLabel(person.last_seen_at))).join(""):'<p class="friends-empty">A API atual do DARK LOGIN ainda não fornece uma lista de seguidores.</p>';
  if(state.friendsError&&note)note.textContent=state.friendsError;
-}
-async function loadFriends(){
+ switchFriendsTab(state.friendsTab||"friends");
+ renderHomeFriends();
+}async function loadFriends(){
  if(!state.profile){renderFriends();return;}
  if(!ONLINE){state.friends={friends:[],incoming_requests:[],outgoing_requests:[]};renderFriends();return;}
  state.friendsBusy=true;state.friendsError="";renderFriends();
