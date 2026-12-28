@@ -213,6 +213,15 @@ function renderCatalog(){
   &&(state.filter==="all"||(g.filters||[]).includes(state.filter))
   &&(!q||(g.title+" "+g.creator+" "+g.category+" "+g.description).toLowerCase().includes(q)));
  const grid=$("#catalog-grid");if(grid)grid.innerHTML=items.length?items.map(cardMarkup).join(""):'<p class="muted">Nenhum conceito corresponde à pesquisa ou categoria.</p>';
+ const peopleHost=$("#global-people-results"),peopleList=$("#global-people-list"),groupsHost=$("#global-groups-results");
+ if(peopleHost&&peopleList){
+  const known=[...(state.friends?.friends||[]),...(state.friends?.incoming_requests||[]),...(state.friends?.outgoing_requests||[])];
+  const unique=Array.from(new Map(known.map(person=>[String(person.username||"").toLowerCase(),person])).values());
+  const people=q?unique.filter(person=>(String(person.username||"")+" "+String(person.display_name||"")).toLowerCase().includes(q)):[];
+  peopleHost.hidden=people.length===0;
+  peopleList.innerHTML=people.map(person=>'<article class="friend-card">'+friendAvatarMarkup(person)+'<div class="friend-copy"><strong>'+escapeHTML(person.display_name||person.username)+'</strong><span>@'+escapeHTML(person.username)+'</span><small>Contato encontrado na sua comunidade</small></div></article>').join("");
+ }
+ if(groupsHost)groupsHost.hidden=!q;
  const legacy=$("#home-catalog-grid");if(legacy)legacy.innerHTML=gamesForHome().map(cardMarkup).join("");
  renderHomeRows();
  bindGameCards();
