@@ -16,13 +16,18 @@
   ],
   "durable_objects": {
     "bindings": [
-      { "name": "GAME_ROOMS", "class_name": "DarkzGameRoom" }
+      { "name": "GAME_ROOMS", "class_name": "DarkzGameRoom" },
+      { "name": "LOBBY_ROOMS", "class_name": "DarkzPlatformLobbyRoom" }
     ]
   },
   "migrations": [
     {
       "tag": "v1",
       "new_sqlite_classes": ["DarkzGameRoom"]
+    },
+    {
+      "tag": "v2",
+      "new_sqlite_classes": ["DarkzPlatformLobbyRoom"]
     }
   ],
 }
