@@ -1,0 +1,2 @@
+# Native Godot InputMap is primary; this optional PortMaster fallback maps:
+# Gamepad B -> Enter (confirm), A -> Escape (back), Start -> Escape, Select -> Tab.

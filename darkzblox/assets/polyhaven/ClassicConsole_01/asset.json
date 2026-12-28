@@ -1,0 +1,46 @@
+{
+  "id": "polyhaven-console-01",
+  "sourceId": "ClassicConsole_01",
+  "name": "Classic Console 01",
+  "author": "Kirill Sannikov",
+  "license": "CC0-1.0",
+  "sourcePage": "https://polyhaven.com/a/ClassicConsole_01",
+  "format": "gltf",
+  "quality": "1k",
+  "units": "millimeters",
+  "runtimeScale": 0.001,
+  "dimensionsMm": [
+    1543.02,
+    589.28,
+    949.07
+  ],
+  "triangles": 7566,
+  "files": [
+    {
+      "path": "model.gltf",
+      "bytes": 1678,
+      "sha256": "583712acb42274e941f855f4ed704f23d57f695fcf93de51543de6a9a8297919"
+    },
+    {
+      "path": "textures/ClassicConsole_01_nor_gl_1k.jpg",
+      "bytes": 212243,
+      "sha256": "b8619f83d22c8b050f66fe696e0422bd7e6d8b868295b2dd9708a60352539391"
+    },
+    {
+      "path": "textures/ClassicConsole_01_arm_1k.jpg",
+      "bytes": 157280,
+      "sha256": "39cd3bd935a13a09a694e5877f528f6d026395da7a4509fd4514d88c1d8dfd36"
+    },
+    {
+      "path": "ClassicConsole_01.bin",
+      "bytes": 221588,
+      "sha256": "f1781fbd65be7ea34a653ed1eaf06a47a4ee3e98dcc5a5627f5479019d87b025"
+    },
+    {
+      "path": "textures/ClassicConsole_01_diff_1k.jpg",
+      "bytes": 146853,
+      "sha256": "cf288157e8d8cfe70eef2d355a5d13076b9a1664ff1f5e6cb07f1970de6a2125"
+    }
+  ],
+  "totalBytes": 739642
+}

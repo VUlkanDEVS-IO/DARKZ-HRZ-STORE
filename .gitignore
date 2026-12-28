@@ -1,0 +1,20 @@
+# Local development
+node_modules/
+.dev.vars
+.env
+.env.*
+!.env.example
+
+# Godot generated/imported files
+r36s-client/.godot/
+r36s-client/build/
+
+# Worker bundles and temporary exports
+dist/
+build/
+*.log
+.DS_Store
+__pycache__/
+*.pyc
+.cache/
+*.tar.gz

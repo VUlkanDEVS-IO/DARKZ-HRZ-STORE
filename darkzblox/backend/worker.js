@@ -1,3 +1,4 @@
+import { DEFAULT_LOADOUT, normalizeLoadout } from "../../shared/avatar/schema.mjs";
 const C={"Access-Control-Allow-Origin":"https://vulkandevs-io.github.io","Access-Control-Allow-Headers":"Authorization,Content-Type","Access-Control-Allow-Methods":"GET,POST,PATCH,PUT,DELETE,OPTIONS","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer"};
 const J=(x,s=200)=>new Response(JSON.stringify(x),{status:s,headers:{...C,"Content-Type":"application/json"}});
 const E=new TextEncoder(),B=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_"),U=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-s.length%4)%4)),c=>c.charCodeAt(0)),R=n=>{let b=new Uint8Array(n);crypto.getRandomValues(b);return b};
@@ -191,6 +192,34 @@ if(p==="/"||p==="/health"||p==="/api/health")return J({ok:true,service:"DARKZ HR
 if(p==="/api/auth/register"&&r.method==="POST"){let b=await r.json(),n=String(b.username||"").trim(),pw=String(b.password||"");if(!/^[A-Za-z0-9_]{3,20}$/.test(n))return J({error:"Nome: 3–20 caracteres, letras, números ou _."},400);if(pw.length<8||pw.length>128)return J({error:"A senha precisa ter pelo menos 8 caracteres."},400);let s=R(16),id=crypto.randomUUID(),now=Math.floor(Date.now()/1000);try{await e.DB.prepare("INSERT INTO users(id,username,password_salt,password_hash,created_at,updated_at,dark_points,xp,level) VALUES(?,?,?,?,?,?,0,0,1)").bind(id,n,B(s),await P(pw,s),now,now).run()}catch(x){if(String(x).includes("UNIQUE"))return J({error:"Nome de usuário já existe."},409);throw x}let token=await issue(e,id),u={id,username:n,dark_points:0,xp:0,level:1,created_at:now};return J({ok:true,token,user:PUB(u)},201)}
 if(p==="/api/auth/login"&&r.method==="POST"){let b=await r.json(),u=await e.DB.prepare("SELECT * FROM users WHERE username=? COLLATE NOCASE").bind(String(b.username||"").trim()).first();if(!u||await P(String(b.password||""),U(u.password_salt))!==u.password_hash)return J({error:"Usuário ou senha incorretos."},401);if(u.is_banned)return J({error:"Esta conta está banida."},403);const now=Math.floor(Date.now()/1000);await e.DB.prepare("UPDATE users SET last_seen_at=? WHERE id=?").bind(now,u.id).run();u.last_seen_at=now;return J({ok:true,token:await issue(e,u.id),user:PUB(u)})}
 let a=await auth(r,e);
+if(p==="/api/assets/catalog"&&r.method==="GET"){
+  const rows=await e.DB.prepare("SELECT asset_id,name,asset_type,category,author,source_url,license,attribution,format,sha256,storage_key,external_url,units,dimensions_json,triangles,texture_max_dimension FROM platform_assets WHERE review_status='approved' ORDER BY category,name").all();
+  return J({assets:(rows.results||[]).map(row=>({...row,dimensions:JSON.parse(row.dimensions_json||"[1,1,1]")}))});
+}
+if(p==="/api/profile/appearance"&&r.method==="GET"){
+  if(!a)return J({error:"Faça login."},401);
+  const row=await e.DB.prepare("SELECT loadout_json,version,updated_at FROM avatar_loadouts WHERE user_id=?").bind(a.u.id).first();
+  const approvedRows=await e.DB.prepare("SELECT asset_id FROM platform_assets WHERE review_status='approved' AND asset_type IN ('avatar_part','avatar_accessory')").all();
+  const approved=new Set((approvedRows.results||[]).map(item=>item.asset_id));
+  let loadout=DEFAULT_LOADOUT;
+  if(row){try{loadout=normalizeLoadout(JSON.parse(row.loadout_json),approved);}catch(_){loadout=DEFAULT_LOADOUT;}}
+  return J({loadout,version:row?.version||1,updated_at:row?.updated_at||null});
+}
+if(p==="/api/profile/appearance"&&r.method==="PUT"){
+  if(!a)return J({error:"Faça login."},401);
+  const length=Number(r.headers.get("Content-Length")||0);
+  if(length>4096)return J({error:"Loadout excede o limite permitido."},413);
+  const body=await r.json();
+  if(new TextEncoder().encode(JSON.stringify(body)).byteLength>4096)return J({error:"Loadout excede o limite permitido."},413);
+  const approvedRows=await e.DB.prepare("SELECT asset_id FROM platform_assets WHERE review_status='approved' AND asset_type IN ('avatar_part','avatar_accessory')").all();
+  const approved=new Set((approvedRows.results||[]).map(item=>item.asset_id));
+  let loadout;
+  try{loadout=normalizeLoadout(body.loadout||{},approved);}catch(error){return J({error:error.message||"Loadout inválido."},400);}
+  const now=Math.floor(Date.now()/1000),json=JSON.stringify(loadout);
+  await e.DB.prepare("INSERT INTO avatar_loadouts(user_id,loadout_json,version,updated_at) VALUES(?,?,1,?) ON CONFLICT(user_id) DO UPDATE SET loadout_json=excluded.loadout_json,version=avatar_loadouts.version+1,updated_at=excluded.updated_at").bind(a.u.id,json,now).run();
+  return J({ok:true,loadout,version:(await e.DB.prepare("SELECT version FROM avatar_loadouts WHERE user_id=?").bind(a.u.id).first()).version});
+}
+
 if(p==="/api/auth/me"&&r.method==="GET")return a?J({authenticated:true,user:PUB(a.u)}):J({authenticated:false},401);
 if(p==="/api/auth/logout"&&r.method==="POST"){if(a)await e.DB.prepare("DELETE FROM sessions WHERE token_hash=?").bind(a.th).run();return J({ok:true})}
 if(p==="/api/auth/password"&&r.method==="POST"){

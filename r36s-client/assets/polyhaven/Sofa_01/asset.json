@@ -1,0 +1,46 @@
+{
+  "id": "polyhaven-sofa-01",
+  "sourceId": "Sofa_01",
+  "name": "Sofa 01",
+  "author": "Kirill Sannikov",
+  "license": "CC0-1.0",
+  "sourcePage": "https://polyhaven.com/a/Sofa_01",
+  "format": "gltf",
+  "quality": "1k",
+  "units": "millimeters",
+  "runtimeScale": 0.001,
+  "dimensionsMm": [
+    1571.47,
+    658.01,
+    796.52
+  ],
+  "triangles": 4101,
+  "files": [
+    {
+      "path": "model.gltf",
+      "bytes": 1587,
+      "sha256": "189980c80c48a812f4fa21ab6a270696f1d34f37e21a6b11eafcd927ad2074c3"
+    },
+    {
+      "path": "textures/Sofa_01_diff_1k.jpg",
+      "bytes": 134925,
+      "sha256": "1772047e7887a9ec44878e0720eda0829abfa744dec6ca03b492a31c4dc51cab"
+    },
+    {
+      "path": "textures/Sofa_01_nor_gl_1k.jpg",
+      "bytes": 154517,
+      "sha256": "1d89009f9fba3b6967d63cb718606b3049d2423bc031da12ee228718a0571e84"
+    },
+    {
+      "path": "Sofa_01.bin",
+      "bytes": 111264,
+      "sha256": "c8af86de6db09a6d49703e0e51cf8acafa23fb2ee945e66a48225dced3a154e1"
+    },
+    {
+      "path": "textures/Sofa_01_arm_1k.jpg",
+      "bytes": 114593,
+      "sha256": "fc5db69e4cf5cf9f881b2d134fae69c4e3b1a96378f131752ef48060bf0c5e39"
+    }
+  ],
+  "totalBytes": 516886
+}

@@ -1,0 +1,46 @@
+{
+  "id": "polyhaven-gothic-cabinet-01",
+  "sourceId": "GothicCabinet_01",
+  "name": "Gothic Cabinet 01",
+  "author": "Kirill Sannikov",
+  "license": "CC0-1.0",
+  "sourcePage": "https://polyhaven.com/a/GothicCabinet_01",
+  "format": "gltf",
+  "quality": "1k",
+  "units": "millimeters",
+  "runtimeScale": 0.001,
+  "dimensionsMm": [
+    1719.14,
+    1128.67,
+    2360.9
+  ],
+  "triangles": 12170,
+  "files": [
+    {
+      "path": "model.gltf",
+      "bytes": 5296,
+      "sha256": "266658299a176298bf7ac76cc289208e844b818bc0ea9b794fcc2b3e4701506f"
+    },
+    {
+      "path": "GothicCabinet_01.bin",
+      "bytes": 486532,
+      "sha256": "f1019b130872cad82d5bf5e27528a980fabbd69a9128340e5eb7530ea2d7c17b"
+    },
+    {
+      "path": "textures/GothicCabinet_01_nor_gl_1k.jpg",
+      "bytes": 169970,
+      "sha256": "8c413ff4acbc3b4c7b58cb08e9a921f1781817a24533e0e9af6880ef40bfd68c"
+    },
+    {
+      "path": "textures/GothicCabinet_01_diff_1k.jpg",
+      "bytes": 136344,
+      "sha256": "9b9586d9a840045d3f27ea4237ec56d713212fb877aceb2d0fc1cb75c7d59b98"
+    },
+    {
+      "path": "textures/GothicCabinet_01_arm_1k.jpg",
+      "bytes": 213632,
+      "sha256": "46b4a66b23836d37d5771ec024abfdc935c7b2bb17d73e2d802abca37edb6994"
+    }
+  ],
+  "totalBytes": 1011774
+}

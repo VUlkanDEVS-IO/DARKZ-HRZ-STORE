@@ -1,0 +1,888 @@
+{
+  "name": "Kenney Blocky Characters",
+  "version": "2.0",
+  "author": "Kenney",
+  "license": "CC0-1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "sourcePage": "https://kenney.nl/assets/blocky-characters",
+  "sourceDownload": "https://kenney.nl/media/pages/assets/blocky-characters/8369c0cf30-1749547469/kenney_blocky-characters_20.zip",
+  "archiveSha256": "5e123859aa0c1598342b600c6db197024a1d63eb9ec531398b310725f589887e",
+  "archiveBytes": 2148510,
+  "extractedBytes": 12848920,
+  "fileCount": 127,
+  "modelCount": 18,
+  "models": [
+    {
+      "path": "Models/GLB format/character-a.glb",
+      "format": "glb",
+      "bytes": 113596,
+      "sha256": "8ee5dae167ec589863f6bba222467eb90ace8be357a4c5abfcab289290181616"
+    },
+    {
+      "path": "Models/GLB format/character-b.glb",
+      "format": "glb",
+      "bytes": 113596,
+      "sha256": "30ed390a741a1b285f587544819aa8a02c8f7f270e552ed742eb84785034f62a"
+    },
+    {
+      "path": "Models/GLB format/character-c.glb",
+      "format": "glb",
+      "bytes": 113580,
+      "sha256": "ad2425ba0da5d9adff791b949bd62389ddcb09963ff89265930eab0d6484398c"
+    },
+    {
+      "path": "Models/GLB format/character-d.glb",
+      "format": "glb",
+      "bytes": 113596,
+      "sha256": "bd7cbf0d45e58f6809e3249a84502ce629ac53bfa13bc39fb0a83d171faf84bf"
+    },
+    {
+      "path": "Models/GLB format/character-e.glb",
+      "format": "glb",
+      "bytes": 113596,
+      "sha256": "9a12684981bc7763aebeceaffed82abfcc458d27b1ed3e169b92bebcc4870675"
+    },
+    {
+      "path": "Models/GLB format/character-f.glb",
+      "format": "glb",
+      "bytes": 113592,
+      "sha256": "04223c1c6cdce5da6fe9c9729a24e1aa9c765dec93af952379112f7da24a828a"
+    },
+    {
+      "path": "Models/GLB format/character-g.glb",
+      "format": "glb",
+      "bytes": 113596,
+      "sha256": "e3249ffc0aaa55eba973696ba4b36a204b35a10574b373e9945b56d918e8c9fd"
+    },
+    {
+      "path": "Models/GLB format/character-h.glb",
+      "format": "glb",
+      "bytes": 113596,
+      "sha256": "f62fcf774dc6d61d64a3616803bc3a71176e1aee252020dd3ef680ef0a95d588"
+    },
+    {
+      "path": "Models/GLB format/character-i.glb",
+      "format": "glb",
+      "bytes": 113532,
+      "sha256": "2b566d3b6261faa3e151b352396d823a285834f039ff6476db248ec6da902fe8"
+    },
+    {
+      "path": "Models/GLB format/character-j.glb",
+      "format": "glb",
+      "bytes": 113584,
+      "sha256": "5bae1cabb44a719fba8e18a8c519f45c92531bc02a2a1324cd316ffa5903e311"
+    },
+    {
+      "path": "Models/GLB format/character-k.glb",
+      "format": "glb",
+      "bytes": 113596,
+      "sha256": "1b0f9b218eda8444e68e988b1b87786ca058928a6c091bc3e44986363fefbc3b"
+    },
+    {
+      "path": "Models/GLB format/character-l.glb",
+      "format": "glb",
+      "bytes": 113596,
+      "sha256": "ac3d350aba9311cf522f6b5ef56e1838fd8cd6bd3fb61795db4416dd2cc73a3d"
+    },
+    {
+      "path": "Models/GLB format/character-m.glb",
+      "format": "glb",
+      "bytes": 113596,
+      "sha256": "5289ed1e5f79a93c28d1bb0e4b8afda6fce298ab53a04fb2cc1f8f77cf661ccc"
+    },
+    {
+      "path": "Models/GLB format/character-n.glb",
+      "format": "glb",
+      "bytes": 113596,
+      "sha256": "1ea5a0cb0c65f51d6a1b40caa15a27f625365d341f33392a2bd926b0bf695394"
+    },
+    {
+      "path": "Models/GLB format/character-o.glb",
+      "format": "glb",
+      "bytes": 113596,
+      "sha256": "a5033b736d13be3434fbf31e8b222d1e3767e532baa5f10ae8ba7cb1b059c148"
+    },
+    {
+      "path": "Models/GLB format/character-p.glb",
+      "format": "glb",
+      "bytes": 113584,
+      "sha256": "50e18edd3003eeeca60c215a12f2c8230f9d12bc07e656eb06c3727ab0dba6cd"
+    },
+    {
+      "path": "Models/GLB format/character-q.glb",
+      "format": "glb",
+      "bytes": 113596,
+      "sha256": "9193d03bc9ee1cfb080a1d561522f45806fe0b522b9807ef2b7c451b77547999"
+    },
+    {
+      "path": "Models/GLB format/character-r.glb",
+      "format": "glb",
+      "bytes": 113596,
+      "sha256": "b880654e0bcf4cfda119750d1ae0842ccfb73ae22f7844ab95015122b746808a"
+    }
+  ],
+  "files": [
+    {
+      "path": "Models/FBX format/character-a.fbx",
+      "format": "fbx",
+      "bytes": 534960,
+      "sha256": "ff5010002ca7b42d6055691d9f781a1dfa3a1266abb2ac32a7bf7a565bc62724"
+    },
+    {
+      "path": "Models/FBX format/character-b.fbx",
+      "format": "fbx",
+      "bytes": 534960,
+      "sha256": "4e44fe749cef19bc911a748f53737be78c2db194d78a10ec1fa875811d760645"
+    },
+    {
+      "path": "Models/FBX format/character-c.fbx",
+      "format": "fbx",
+      "bytes": 534960,
+      "sha256": "4f7067c692d70d24c4f0d8a0fb5acd1a027246e51a93c06a81a883d777a3db0d"
+    },
+    {
+      "path": "Models/FBX format/character-d.fbx",
+      "format": "fbx",
+      "bytes": 534960,
+      "sha256": "093aa628c63e8cba13445262616e5df65a87702b1f65705142b840795c078274"
+    },
+    {
+      "path": "Models/FBX format/character-e.fbx",
+      "format": "fbx",
+      "bytes": 534960,
+      "sha256": "00a4afb70bf6cde3cc78b589380c06bc1ed28ea0bfa99d12d49b8c8f89afe5ac"
+    },
+    {
+      "path": "Models/FBX format/character-f.fbx",
+      "format": "fbx",
+      "bytes": 534960,
+      "sha256": "3df6d9bfc62eebf1d0dc3cbd60384ad31e7ea4d4c6b0485836957443d6bcff76"
+    },
+    {
+      "path": "Models/FBX format/character-g.fbx",
+      "format": "fbx",
+      "bytes": 534960,
+      "sha256": "33a194e8a5156fe8feaef45a8e26411ab438a37c88602fe4a979ffb6bf1d8598"
+    },
+    {
+      "path": "Models/FBX format/character-h.fbx",
+      "format": "fbx",
+      "bytes": 534960,
+      "sha256": "adc7f9b88fb2e7c4ab8fb97ef3815ec480dd3de59edbedd94e400e5e15f0a9d2"
+    },
+    {
+      "path": "Models/FBX format/character-i.fbx",
+      "format": "fbx",
+      "bytes": 534960,
+      "sha256": "5dcb27512b651b69f115834d1536f84f18fc25312999db24a43a3ad11cc6e9c9"
+    },
+    {
+      "path": "Models/FBX format/character-j.fbx",
+      "format": "fbx",
+      "bytes": 534960,
+      "sha256": "05f192a180a8988043c04d5567d3249ea50b5bbce53cf913c6b16692d3beabea"
+    },
+    {
+      "path": "Models/FBX format/character-k.fbx",
+      "format": "fbx",
+      "bytes": 534960,
+      "sha256": "408842e617665f881f07c02aff4c88393348dc77cf603dc0999cd418101706d7"
+    },
+    {
+      "path": "Models/FBX format/character-l.fbx",
+      "format": "fbx",
+      "bytes": 534960,
+      "sha256": "a0d8874f61cd113995697031a438b3fa1d8e03275490c6fa4f4e6ea55ca51e74"
+    },
+    {
+      "path": "Models/FBX format/character-m.fbx",
+      "format": "fbx",
+      "bytes": 534960,
+      "sha256": "cc9974bd8e66d2f648227705994c90a380f0f0bf41351fd70829c66ccc31aba9"
+    },
+    {
+      "path": "Models/FBX format/character-n.fbx",
+      "format": "fbx",
+      "bytes": 534960,
+      "sha256": "b1d0d5f976bb323c1e8c6e3d05df157c8ce2e63b0d7f446a0e6b75c34fcf6735"
+    },
+    {
+      "path": "Models/FBX format/character-o.fbx",
+      "format": "fbx",
+      "bytes": 534960,
+      "sha256": "d902f56b264fe7816c767ce1e4748845d8620181f15a6e29d0cbf86d504145d6"
+    },
+    {
+      "path": "Models/FBX format/character-p.fbx",
+      "format": "fbx",
+      "bytes": 534960,
+      "sha256": "d5f9482e190d7c3c54b7f07a63718a722dae129f3aa327012beef063a41c238f"
+    },
+    {
+      "path": "Models/FBX format/character-q.fbx",
+      "format": "fbx",
+      "bytes": 534960,
+      "sha256": "d6417d8ee0fe8d02386e2c0a144642cd3d1abeb1b9832f4c5d804f3b31faff0d"
+    },
+    {
+      "path": "Models/FBX format/character-r.fbx",
+      "format": "fbx",
+      "bytes": 534960,
+      "sha256": "22205ad3e4708a6a8503e7f2174d556a5ce896d7be906444a3df3b49e8045d47"
+    },
+    {
+      "path": "Models/FBX format/Textures/texture-a.png",
+      "format": "png",
+      "bytes": 20171,
+      "sha256": "257e944c582ce7cda206fbd8ceb717be648f9721756baf377a36478c11c0059a"
+    },
+    {
+      "path": "Models/FBX format/Textures/texture-b.png",
+      "format": "png",
+      "bytes": 15606,
+      "sha256": "c614148428fbf63ab701ab95e2ebe0b6103ea0e2e6212c986d8931899bad7692"
+    },
+    {
+      "path": "Models/FBX format/Textures/texture-c.png",
+      "format": "png",
+      "bytes": 12829,
+      "sha256": "582a62eae6ca086f65e6bfdde16d0d1d15a95fdaf484c0def4769d5a47ba1c8e"
+    },
+    {
+      "path": "Models/FBX format/Textures/texture-d.png",
+      "format": "png",
+      "bytes": 13151,
+      "sha256": "c61bc29ec4d96229b979fc9196500afac13c2b448bbab1085832354fb4ef849a"
+    },
+    {
+      "path": "Models/FBX format/Textures/texture-e.png",
+      "format": "png",
+      "bytes": 14509,
+      "sha256": "6bbdb4f76b8d2ba7feb1ad8e4a341ca87afd655a4f061c77a86c400ad3125049"
+    },
+    {
+      "path": "Models/FBX format/Textures/texture-f.png",
+      "format": "png",
+      "bytes": 15886,
+      "sha256": "54404f22588bac5a7f8df09c2aac0520e101a6f32944ce4070f550d7ad80c6f7"
+    },
+    {
+      "path": "Models/FBX format/Textures/texture-g.png",
+      "format": "png",
+      "bytes": 16069,
+      "sha256": "cce3f8d545625998c27e91016672366eb84f21bbc520f8227022c23d0dd557fc"
+    },
+    {
+      "path": "Models/FBX format/Textures/texture-h.png",
+      "format": "png",
+      "bytes": 16215,
+      "sha256": "7d908f3f12ac56b3debc5036dd962e2151c151f7a379cb37fe757a6ab4147536"
+    },
+    {
+      "path": "Models/FBX format/Textures/texture-i.png",
+      "format": "png",
+      "bytes": 14496,
+      "sha256": "2c721b0a8837836ab0bf0eb0de12ca14e5d518ccba7420b8c673ed4600dc6b63"
+    },
+    {
+      "path": "Models/FBX format/Textures/texture-j.png",
+      "format": "png",
+      "bytes": 17576,
+      "sha256": "11b6625d2d3119c9340fe93095374c45687be00fc7d1256c1f8db7d78cd7b531"
+    },
+    {
+      "path": "Models/FBX format/Textures/texture-k.png",
+      "format": "png",
+      "bytes": 17437,
+      "sha256": "4e063c40b02955bab6cb177268f56d8837346cb9661c4022ac79310bd80774fc"
+    },
+    {
+      "path": "Models/FBX format/Textures/texture-l.png",
+      "format": "png",
+      "bytes": 22764,
+      "sha256": "437c06e18a41def8449afb84c843b819927c7f8b423e653cd669c1f60c3e0741"
+    },
+    {
+      "path": "Models/FBX format/Textures/texture-m.png",
+      "format": "png",
+      "bytes": 19343,
+      "sha256": "ee5652737837e662a756d66828218b2b784a6990eeee8c4e1e95a1f70d1af994"
+    },
+    {
+      "path": "Models/FBX format/Textures/texture-n.png",
+      "format": "png",
+      "bytes": 16824,
+      "sha256": "b4af32a544b70da2ba99c6a142f33f0c5ee50a06b71ca71f8ac928bb5a15bb64"
+    },
+    {
+      "path": "Models/FBX format/Textures/texture-o.png",
+      "format": "png",
+      "bytes": 21064,
+      "sha256": "782e0873431934fc39d8ebd48a3283085619863a7477508099a66c3734a6b479"
+    },
+    {
+      "path": "Models/FBX format/Textures/texture-p.png",
+      "format": "png",
+      "bytes": 18000,
+      "sha256": "29176841e85fa8547322cf74ea34051c2b531039867de317f51728c4e54eef88"
+    },
+    {
+      "path": "Models/FBX format/Textures/texture-q.png",
+      "format": "png",
+      "bytes": 16102,
+      "sha256": "bf220bbc945072a4fce31118b6585207445ddac1c2836b350d10fe0d49fed5ca"
+    },
+    {
+      "path": "Models/FBX format/Textures/texture-r.png",
+      "format": "png",
+      "bytes": 13909,
+      "sha256": "fd29fd9fc745ca7b4231d704830b7508a3ec6894c54eeacc6cff722e851d9236"
+    },
+    {
+      "path": "Models/GLB format/character-a.glb",
+      "format": "glb",
+      "bytes": 113596,
+      "sha256": "8ee5dae167ec589863f6bba222467eb90ace8be357a4c5abfcab289290181616"
+    },
+    {
+      "path": "Models/GLB format/character-b.glb",
+      "format": "glb",
+      "bytes": 113596,
+      "sha256": "30ed390a741a1b285f587544819aa8a02c8f7f270e552ed742eb84785034f62a"
+    },
+    {
+      "path": "Models/GLB format/character-c.glb",
+      "format": "glb",
+      "bytes": 113580,
+      "sha256": "ad2425ba0da5d9adff791b949bd62389ddcb09963ff89265930eab0d6484398c"
+    },
+    {
+      "path": "Models/GLB format/character-d.glb",
+      "format": "glb",
+      "bytes": 113596,
+      "sha256": "bd7cbf0d45e58f6809e3249a84502ce629ac53bfa13bc39fb0a83d171faf84bf"
+    },
+    {
+      "path": "Models/GLB format/character-e.glb",
+      "format": "glb",
+      "bytes": 113596,
+      "sha256": "9a12684981bc7763aebeceaffed82abfcc458d27b1ed3e169b92bebcc4870675"
+    },
+    {
+      "path": "Models/GLB format/character-f.glb",
+      "format": "glb",
+      "bytes": 113592,
+      "sha256": "04223c1c6cdce5da6fe9c9729a24e1aa9c765dec93af952379112f7da24a828a"
+    },
+    {
+      "path": "Models/GLB format/character-g.glb",
+      "format": "glb",
+      "bytes": 113596,
+      "sha256": "e3249ffc0aaa55eba973696ba4b36a204b35a10574b373e9945b56d918e8c9fd"
+    },
+    {
+      "path": "Models/GLB format/character-h.glb",
+      "format": "glb",
+      "bytes": 113596,
+      "sha256": "f62fcf774dc6d61d64a3616803bc3a71176e1aee252020dd3ef680ef0a95d588"
+    },
+    {
+      "path": "Models/GLB format/character-i.glb",
+      "format": "glb",
+      "bytes": 113532,
+      "sha256": "2b566d3b6261faa3e151b352396d823a285834f039ff6476db248ec6da902fe8"
+    },
+    {
+      "path": "Models/GLB format/character-j.glb",
+      "format": "glb",
+      "bytes": 113584,
+      "sha256": "5bae1cabb44a719fba8e18a8c519f45c92531bc02a2a1324cd316ffa5903e311"
+    },
+    {
+      "path": "Models/GLB format/character-k.glb",
+      "format": "glb",
+      "bytes": 113596,
+      "sha256": "1b0f9b218eda8444e68e988b1b87786ca058928a6c091bc3e44986363fefbc3b"
+    },
+    {
+      "path": "Models/GLB format/character-l.glb",
+      "format": "glb",
+      "bytes": 113596,
+      "sha256": "ac3d350aba9311cf522f6b5ef56e1838fd8cd6bd3fb61795db4416dd2cc73a3d"
+    },
+    {
+      "path": "Models/GLB format/character-m.glb",
+      "format": "glb",
+      "bytes": 113596,
+      "sha256": "5289ed1e5f79a93c28d1bb0e4b8afda6fce298ab53a04fb2cc1f8f77cf661ccc"
+    },
+    {
+      "path": "Models/GLB format/character-n.glb",
+      "format": "glb",
+      "bytes": 113596,
+      "sha256": "1ea5a0cb0c65f51d6a1b40caa15a27f625365d341f33392a2bd926b0bf695394"
+    },
+    {
+      "path": "Models/GLB format/character-o.glb",
+      "format": "glb",
+      "bytes": 113596,
+      "sha256": "a5033b736d13be3434fbf31e8b222d1e3767e532baa5f10ae8ba7cb1b059c148"
+    },
+    {
+      "path": "Models/GLB format/character-p.glb",
+      "format": "glb",
+      "bytes": 113584,
+      "sha256": "50e18edd3003eeeca60c215a12f2c8230f9d12bc07e656eb06c3727ab0dba6cd"
+    },
+    {
+      "path": "Models/GLB format/character-q.glb",
+      "format": "glb",
+      "bytes": 113596,
+      "sha256": "9193d03bc9ee1cfb080a1d561522f45806fe0b522b9807ef2b7c451b77547999"
+    },
+    {
+      "path": "Models/GLB format/character-r.glb",
+      "format": "glb",
+      "bytes": 113596,
+      "sha256": "b880654e0bcf4cfda119750d1ae0842ccfb73ae22f7844ab95015122b746808a"
+    },
+    {
+      "path": "Models/GLB format/Textures/texture-a.png",
+      "format": "png",
+      "bytes": 20171,
+      "sha256": "257e944c582ce7cda206fbd8ceb717be648f9721756baf377a36478c11c0059a"
+    },
+    {
+      "path": "Models/GLB format/Textures/texture-b.png",
+      "format": "png",
+      "bytes": 15606,
+      "sha256": "c614148428fbf63ab701ab95e2ebe0b6103ea0e2e6212c986d8931899bad7692"
+    },
+    {
+      "path": "Models/GLB format/Textures/texture-c.png",
+      "format": "png",
+      "bytes": 12829,
+      "sha256": "582a62eae6ca086f65e6bfdde16d0d1d15a95fdaf484c0def4769d5a47ba1c8e"
+    },
+    {
+      "path": "Models/GLB format/Textures/texture-d.png",
+      "format": "png",
+      "bytes": 13151,
+      "sha256": "c61bc29ec4d96229b979fc9196500afac13c2b448bbab1085832354fb4ef849a"
+    },
+    {
+      "path": "Models/GLB format/Textures/texture-e.png",
+      "format": "png",
+      "bytes": 14509,
+      "sha256": "6bbdb4f76b8d2ba7feb1ad8e4a341ca87afd655a4f061c77a86c400ad3125049"
+    },
+    {
+      "path": "Models/GLB format/Textures/texture-f.png",
+      "format": "png",
+      "bytes": 15886,
+      "sha256": "54404f22588bac5a7f8df09c2aac0520e101a6f32944ce4070f550d7ad80c6f7"
+    },
+    {
+      "path": "Models/GLB format/Textures/texture-g.png",
+      "format": "png",
+      "bytes": 16069,
+      "sha256": "cce3f8d545625998c27e91016672366eb84f21bbc520f8227022c23d0dd557fc"
+    },
+    {
+      "path": "Models/GLB format/Textures/texture-h.png",
+      "format": "png",
+      "bytes": 16215,
+      "sha256": "7d908f3f12ac56b3debc5036dd962e2151c151f7a379cb37fe757a6ab4147536"
+    },
+    {
+      "path": "Models/GLB format/Textures/texture-i.png",
+      "format": "png",
+      "bytes": 14496,
+      "sha256": "2c721b0a8837836ab0bf0eb0de12ca14e5d518ccba7420b8c673ed4600dc6b63"
+    },
+    {
+      "path": "Models/GLB format/Textures/texture-j.png",
+      "format": "png",
+      "bytes": 17576,
+      "sha256": "11b6625d2d3119c9340fe93095374c45687be00fc7d1256c1f8db7d78cd7b531"
+    },
+    {
+      "path": "Models/GLB format/Textures/texture-k.png",
+      "format": "png",
+      "bytes": 17437,
+      "sha256": "4e063c40b02955bab6cb177268f56d8837346cb9661c4022ac79310bd80774fc"
+    },
+    {
+      "path": "Models/GLB format/Textures/texture-l.png",
+      "format": "png",
+      "bytes": 22764,
+      "sha256": "437c06e18a41def8449afb84c843b819927c7f8b423e653cd669c1f60c3e0741"
+    },
+    {
+      "path": "Models/GLB format/Textures/texture-m.png",
+      "format": "png",
+      "bytes": 19343,
+      "sha256": "ee5652737837e662a756d66828218b2b784a6990eeee8c4e1e95a1f70d1af994"
+    },
+    {
+      "path": "Models/GLB format/Textures/texture-n.png",
+      "format": "png",
+      "bytes": 16824,
+      "sha256": "b4af32a544b70da2ba99c6a142f33f0c5ee50a06b71ca71f8ac928bb5a15bb64"
+    },
+    {
+      "path": "Models/GLB format/Textures/texture-o.png",
+      "format": "png",
+      "bytes": 21064,
+      "sha256": "782e0873431934fc39d8ebd48a3283085619863a7477508099a66c3734a6b479"
+    },
+    {
+      "path": "Models/GLB format/Textures/texture-p.png",
+      "format": "png",
+      "bytes": 18000,
+      "sha256": "29176841e85fa8547322cf74ea34051c2b531039867de317f51728c4e54eef88"
+    },
+    {
+      "path": "Models/GLB format/Textures/texture-q.png",
+      "format": "png",
+      "bytes": 16102,
+      "sha256": "bf220bbc945072a4fce31118b6585207445ddac1c2836b350d10fe0d49fed5ca"
+    },
+    {
+      "path": "Models/GLB format/Textures/texture-r.png",
+      "format": "png",
+      "bytes": 13909,
+      "sha256": "fd29fd9fc745ca7b4231d704830b7508a3ec6894c54eeacc6cff722e851d9236"
+    },
+    {
+      "path": "Models/OBJ format/character-a.obj",
+      "format": "obj",
+      "bytes": 7328,
+      "sha256": "ed5d8652981c0004fd00582b35517a0bd02804eb7290e036aec2f4b7acf503d0"
+    },
+    {
+      "path": "Models/OBJ format/character-b.obj",
+      "format": "obj",
+      "bytes": 7280,
+      "sha256": "37b1ec72b60072e35a4a3a18f134a0d8a76b06b408a6d8df6e17d250ea663cbf"
+    },
+    {
+      "path": "Models/OBJ format/character-c.obj",
+      "format": "obj",
+      "bytes": 7199,
+      "sha256": "b297af0343adc5f54fd31ced8ca4a80188321635a60923fa79e0a0dcd73f00c2"
+    },
+    {
+      "path": "Models/OBJ format/character-d.obj",
+      "format": "obj",
+      "bytes": 7292,
+      "sha256": "e7c1f60fd67eb6066fd04b04f88d6c4271d31d04b64c1e5361b7b9384b2b65f9"
+    },
+    {
+      "path": "Models/OBJ format/character-e.obj",
+      "format": "obj",
+      "bytes": 7328,
+      "sha256": "dc60ac19ab9b437419a7b94c7888e846a95bdc5ed1d19e31d6b010970efc03c5"
+    },
+    {
+      "path": "Models/OBJ format/character-f.obj",
+      "format": "obj",
+      "bytes": 7328,
+      "sha256": "cefb30272e57b1e59af404f77efb537de6816371aea3e61d7ac61acfc0bd6f0e"
+    },
+    {
+      "path": "Models/OBJ format/character-g.obj",
+      "format": "obj",
+      "bytes": 7424,
+      "sha256": "285a7ad4b8dd66a179d85cdb4610935c30f559ecf30d0beb3abae7c7cb4c3f8c"
+    },
+    {
+      "path": "Models/OBJ format/character-h.obj",
+      "format": "obj",
+      "bytes": 7424,
+      "sha256": "ade50aaae36aa6991c6b0e2a5b9bca832a6dc4ef8e71ac5c6825a8147026743a"
+    },
+    {
+      "path": "Models/OBJ format/character-i.obj",
+      "format": "obj",
+      "bytes": 7388,
+      "sha256": "90c44484a55de0e9434b1f2a01f14864228f3d0d02b33a1cf0e956c004443c4d"
+    },
+    {
+      "path": "Models/OBJ format/character-j.obj",
+      "format": "obj",
+      "bytes": 7340,
+      "sha256": "34691ad3ccddb2808d459547e4ffd8396d93f6cbd7763b5254bef09bfded0649"
+    },
+    {
+      "path": "Models/OBJ format/character-k.obj",
+      "format": "obj",
+      "bytes": 7376,
+      "sha256": "aeb6ff2387cd0f15fe57e0b8dae43276cedc07cf5d25fc4fddeabda0b0339fc0"
+    },
+    {
+      "path": "Models/OBJ format/character-l.obj",
+      "format": "obj",
+      "bytes": 7424,
+      "sha256": "09b0ae646fe3df90baab28c45a9e9098c47f8118e3eef9c8156ebd78b6c3c1a9"
+    },
+    {
+      "path": "Models/OBJ format/character-m.obj",
+      "format": "obj",
+      "bytes": 7424,
+      "sha256": "aeb2673a4b44a41b1a752047d3921471039bed29f17858ecf8db736dbd9cc596"
+    },
+    {
+      "path": "Models/OBJ format/character-n.obj",
+      "format": "obj",
+      "bytes": 7424,
+      "sha256": "280ccd0a7c3b5171c2de5faa653899eb38cc6455facdbc592cfa0803eba080af"
+    },
+    {
+      "path": "Models/OBJ format/character-o.obj",
+      "format": "obj",
+      "bytes": 7388,
+      "sha256": "b76bff556e8bd946b0d1fd942e0f93bd5edc35a1914d9f9ce5ff47bc7430c93a"
+    },
+    {
+      "path": "Models/OBJ format/character-p.obj",
+      "format": "obj",
+      "bytes": 7340,
+      "sha256": "c68e42ec9efd8d2d939fb58340093b60ae706270b3e9ccae7081b6df806ef79f"
+    },
+    {
+      "path": "Models/OBJ format/character-q.obj",
+      "format": "obj",
+      "bytes": 7376,
+      "sha256": "ea89ab5593b841699870a1e3d1d031b1675ceb6fea91a85d57be1a9e6bc7651a"
+    },
+    {
+      "path": "Models/OBJ format/character-r.obj",
+      "format": "obj",
+      "bytes": 7424,
+      "sha256": "bb266e8e98caf757610b98bd9e860f849881769bb74b7b0ef52c83a61fbb50bd"
+    },
+    {
+      "path": "Models/OBJ format/Textures/texture-a.png",
+      "format": "png",
+      "bytes": 20171,
+      "sha256": "257e944c582ce7cda206fbd8ceb717be648f9721756baf377a36478c11c0059a"
+    },
+    {
+      "path": "Models/OBJ format/Textures/texture-b.png",
+      "format": "png",
+      "bytes": 15606,
+      "sha256": "c614148428fbf63ab701ab95e2ebe0b6103ea0e2e6212c986d8931899bad7692"
+    },
+    {
+      "path": "Models/OBJ format/Textures/texture-c.png",
+      "format": "png",
+      "bytes": 12829,
+      "sha256": "582a62eae6ca086f65e6bfdde16d0d1d15a95fdaf484c0def4769d5a47ba1c8e"
+    },
+    {
+      "path": "Models/OBJ format/Textures/texture-d.png",
+      "format": "png",
+      "bytes": 13151,
+      "sha256": "c61bc29ec4d96229b979fc9196500afac13c2b448bbab1085832354fb4ef849a"
+    },
+    {
+      "path": "Models/OBJ format/Textures/texture-e.png",
+      "format": "png",
+      "bytes": 14509,
+      "sha256": "6bbdb4f76b8d2ba7feb1ad8e4a341ca87afd655a4f061c77a86c400ad3125049"
+    },
+    {
+      "path": "Models/OBJ format/Textures/texture-f.png",
+      "format": "png",
+      "bytes": 15886,
+      "sha256": "54404f22588bac5a7f8df09c2aac0520e101a6f32944ce4070f550d7ad80c6f7"
+    },
+    {
+      "path": "Models/OBJ format/Textures/texture-g.png",
+      "format": "png",
+      "bytes": 16069,
+      "sha256": "cce3f8d545625998c27e91016672366eb84f21bbc520f8227022c23d0dd557fc"
+    },
+    {
+      "path": "Models/OBJ format/Textures/texture-h.png",
+      "format": "png",
+      "bytes": 16215,
+      "sha256": "7d908f3f12ac56b3debc5036dd962e2151c151f7a379cb37fe757a6ab4147536"
+    },
+    {
+      "path": "Models/OBJ format/Textures/texture-i.png",
+      "format": "png",
+      "bytes": 14496,
+      "sha256": "2c721b0a8837836ab0bf0eb0de12ca14e5d518ccba7420b8c673ed4600dc6b63"
+    },
+    {
+      "path": "Models/OBJ format/Textures/texture-j.png",
+      "format": "png",
+      "bytes": 17576,
+      "sha256": "11b6625d2d3119c9340fe93095374c45687be00fc7d1256c1f8db7d78cd7b531"
+    },
+    {
+      "path": "Models/OBJ format/Textures/texture-k.png",
+      "format": "png",
+      "bytes": 17437,
+      "sha256": "4e063c40b02955bab6cb177268f56d8837346cb9661c4022ac79310bd80774fc"
+    },
+    {
+      "path": "Models/OBJ format/Textures/texture-l.png",
+      "format": "png",
+      "bytes": 22764,
+      "sha256": "437c06e18a41def8449afb84c843b819927c7f8b423e653cd669c1f60c3e0741"
+    },
+    {
+      "path": "Models/OBJ format/Textures/texture-m.png",
+      "format": "png",
+      "bytes": 19343,
+      "sha256": "ee5652737837e662a756d66828218b2b784a6990eeee8c4e1e95a1f70d1af994"
+    },
+    {
+      "path": "Models/OBJ format/Textures/texture-n.png",
+      "format": "png",
+      "bytes": 16824,
+      "sha256": "b4af32a544b70da2ba99c6a142f33f0c5ee50a06b71ca71f8ac928bb5a15bb64"
+    },
+    {
+      "path": "Models/OBJ format/Textures/texture-o.png",
+      "format": "png",
+      "bytes": 21064,
+      "sha256": "782e0873431934fc39d8ebd48a3283085619863a7477508099a66c3734a6b479"
+    },
+    {
+      "path": "Models/OBJ format/Textures/texture-p.png",
+      "format": "png",
+      "bytes": 18000,
+      "sha256": "29176841e85fa8547322cf74ea34051c2b531039867de317f51728c4e54eef88"
+    },
+    {
+      "path": "Models/OBJ format/Textures/texture-q.png",
+      "format": "png",
+      "bytes": 16102,
+      "sha256": "bf220bbc945072a4fce31118b6585207445ddac1c2836b350d10fe0d49fed5ca"
+    },
+    {
+      "path": "Models/OBJ format/Textures/texture-r.png",
+      "format": "png",
+      "bytes": 13909,
+      "sha256": "fd29fd9fc745ca7b4231d704830b7508a3ec6894c54eeacc6cff722e851d9236"
+    },
+    {
+      "path": "Preview.png",
+      "format": "png",
+      "bytes": 106669,
+      "sha256": "8cd352a9f9bcfb5dc51c23df5fb02965facd2d899bed3e172072ab32968e42b2"
+    },
+    {
+      "path": "Previews/character-a.png",
+      "format": "png",
+      "bytes": 1657,
+      "sha256": "ae1cecc8ebfeacc6ec128c6bc128c8deea074e0ad3375188001e4c3e3f0ffb33"
+    },
+    {
+      "path": "Previews/character-b.png",
+      "format": "png",
+      "bytes": 1666,
+      "sha256": "bc3081c7ebccd8e7fc9b39d557817791ee31871c6b8f9c0042073aa953c553d6"
+    },
+    {
+      "path": "Previews/character-c.png",
+      "format": "png",
+      "bytes": 1650,
+      "sha256": "3a0b414c8f962f92d476f087d3c91c443b2c1ab30ba7fd8e64ed649ebc6ea3a1"
+    },
+    {
+      "path": "Previews/character-d.png",
+      "format": "png",
+      "bytes": 1673,
+      "sha256": "5686a11b0821e8ccaa9078bb842e29b49bc6da05a99e97ded4c654b26e39233c"
+    },
+    {
+      "path": "Previews/character-e.png",
+      "format": "png",
+      "bytes": 1656,
+      "sha256": "57a7f37c4a439f2a8b57cdc8b4c791487d305acba61b6c9c9664d1beb1ed0657"
+    },
+    {
+      "path": "Previews/character-f.png",
+      "format": "png",
+      "bytes": 1653,
+      "sha256": "3f5c0855d3f75abaf032d268209b56a723f704e6eca65a5cf0a3f2df414cb139"
+    },
+    {
+      "path": "Previews/character-g.png",
+      "format": "png",
+      "bytes": 1683,
+      "sha256": "4705bfda2de26f5dc3b783ae4849c9e486315e6b37fd68fb39ddc203ab9e16b5"
+    },
+    {
+      "path": "Previews/character-h.png",
+      "format": "png",
+      "bytes": 1707,
+      "sha256": "70f57fcf8b3be02be8309cec9d574ea92bf56d1d1ced20de4ef9445e5bef4d85"
+    },
+    {
+      "path": "Previews/character-i.png",
+      "format": "png",
+      "bytes": 1651,
+      "sha256": "4722fbf13c766520aaa8ef41d36d6d33b94f7d78891fc50d6d191a440fe48ece"
+    },
+    {
+      "path": "Previews/character-j.png",
+      "format": "png",
+      "bytes": 1660,
+      "sha256": "514af1874b5f3dacafcf995ee3d7484c4b25990363a870ffbfad8fc22a7900e5"
+    },
+    {
+      "path": "Previews/character-k.png",
+      "format": "png",
+      "bytes": 1658,
+      "sha256": "bbfb04b45d6f4a684e7fe8dfb725b2c181af79be4e0f9d8460caece7a5902ee9"
+    },
+    {
+      "path": "Previews/character-l.png",
+      "format": "png",
+      "bytes": 1667,
+      "sha256": "046ab8621809fc2fa0132aef5906b9cc882c8103d681e13f74567412c9f5917d"
+    },
+    {
+      "path": "Previews/character-m.png",
+      "format": "png",
+      "bytes": 1675,
+      "sha256": "f527018f7212bd34dd41b075b748ed1dc9d89b1de1565df985171e5885506e8d"
+    },
+    {
+      "path": "Previews/character-n.png",
+      "format": "png",
+      "bytes": 1642,
+      "sha256": "323230ee311e32ab5c3d7a4aafb26f9c1a693c1401a88f5e344db5e09073be54"
+    },
+    {
+      "path": "Previews/character-o.png",
+      "format": "png",
+      "bytes": 1662,
+      "sha256": "a28c2ff70d17f1f892d7553974272ff5d40145c5a9882f81994509917e8fcec7"
+    },
+    {
+      "path": "Previews/character-p.png",
+      "format": "png",
+      "bytes": 1665,
+      "sha256": "cf4469a2b8934392922044cb76bf78c955c34e41ec99db68e57e601649595f61"
+    },
+    {
+      "path": "Previews/character-q.png",
+      "format": "png",
+      "bytes": 1683,
+      "sha256": "49196c7dd1c72b3649386664786462245a270292c8174ed38949f97b77bab141"
+    },
+    {
+      "path": "Previews/character-r.png",
+      "format": "png",
+      "bytes": 1683,
+      "sha256": "86e309ba8bfbbdc6b540abcc4217a549b7ca6c6a024add2a43a05fa07adb6ce9"
+    }
+  ]
+}

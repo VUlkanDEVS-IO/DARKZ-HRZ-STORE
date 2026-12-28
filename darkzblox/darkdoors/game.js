@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { addLobbyModel } from "./lobby-assets.js";
 const $=s=>document.querySelector(s);
 const canvas=$("#game");
@@ -6,7 +7,7 @@ const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:"h
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x090a0d);scene.fog=new THREE.FogExp2(0x090a0d,.026);
 const camera=new THREE.PerspectiveCamera(74,innerWidth/innerHeight,.08,180);camera.position.set(0,1.68,6);
-const clock=new THREE.Clock();let mode="menu",room=0,health=100,locked=false,near=null,doorMeshes=[],furniture=[],wardrobes=[],lights=[],keys={},yaw=0,pitch=0,velocity=new THREE.Vector3(),entity=null,entityTimer=0,flash=0,shake=0,toastTimer=0,hideSpot=false,hideTimer=0,opened=[],audioCtx=null,masterGain=null,ambientNodes=[],lastStep=0,heartbeat=0,chasePhase="idle",chaseStart=0,doorAnimations=[],wardrobeAnimations=[],lobbyAvatar=null,orbitDragging=false,lastOrbitX=0,lastOrbitY=0,orbitDistance=6.2,lobbyAssetGeneration=0;
+const clock=new THREE.Clock();let mode="menu",room=0,health=100,locked=false,near=null,doorMeshes=[],furniture=[],wardrobes=[],lights=[],keys={},yaw=0,pitch=0,velocity=new THREE.Vector3(),entity=null,entityTimer=0,flash=0,shake=0,toastTimer=0,hideSpot=false,hideTimer=0,opened=[],audioCtx=null,masterGain=null,ambientNodes=[],lastStep=0,heartbeat=0,chasePhase="idle",chaseStart=0,doorAnimations=[],wardrobeAnimations=[],lobbyAvatar=null,orbitDragging=false,lastOrbitX=0,lastOrbitY=0,orbitDistance=6.2,lobbyAssetGeneration=0,networkSendElapsed=0,remoteLobbyAvatars=new Map(),kenneyAvatarModel=null,kenneyAvatarPromise=null;
 const player={pos:new THREE.Vector3(0,1.68,6),speed:4.2,running:false};
 const mat=(color,rough=.86,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
 const M={wall:mat(0x4a4035),wall2:mat(0x39332e),floor:mat(0x302a25),ceiling:mat(0x242321),wood:mat(0x422b20),wood2:mat(0x69452c),gold:mat(0xb18b53,.4,.55),dark:mat(0x101114),brass:mat(0x947449,.4,.7),glass:mat(0x4a5654,.25,.4),rug:mat(0x382b25),cloth:mat(0x4c4a43),red:mat(0x5a1718),white:mat(0xb8aa8d)};
@@ -14,7 +15,7 @@ function box(w,h,d,material,x,y,z,parent=scene){const o=new THREE.Mesh(new THREE
 function cyl(r1,r2,h,material,x,y,z,parent=scene){const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,16),material);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o}
 function point(x,y,z,color=0xffd9a1,intensity=1.3,dist=13){const l=new THREE.PointLight(color,intensity,dist,2);l.position.set(x,y,z);l.castShadow=false;scene.add(l);lights.push(l);return l}
 function chandelier(x,z){cyl(.12,.12,.12,M.brass,x,3.35,z);cyl(.025,.025,.65,M.brass,x,3.72,z);for(let i=0;i<4;i++){const a=i*Math.PI/2;const arm=box(.62,.05,.055,M.brass,x+Math.cos(a)*.35,3.28,z+Math.sin(a)*.35);arm.rotation.y=-a;const bulb=new THREE.Mesh(new THREE.SphereGeometry(.105,12,10),new THREE.MeshStandardMaterial({color:0xffdca5,emissive:0xffb85c,emissiveIntensity:1.5}));bulb.position.set(x+Math.cos(a)*.65,3.16,z+Math.sin(a)*.65);scene.add(bulb);cyl(.13,.19,.16,M.brass,x+Math.cos(a)*.65,3.25,z+Math.sin(a)*.65)}point(x,3.02,z,0xffd09a,1.55,16)}
-function resetScene(){lobbyAssetGeneration++;for(const c of [...scene.children])if(c!==camera)scene.remove(c);doorMeshes=[];furniture=[];wardrobes=[];lights=[];entity=null;lobbyAvatar=null;opened=[];hideSpot=false;chasePhase="idle";scene.fog=new THREE.FogExp2(0x090a0d,.026)}
+function resetScene(){lobbyAssetGeneration++;for(const c of [...scene.children])if(c!==camera)scene.remove(c);doorMeshes=[];furniture=[];wardrobes=[];lights=[];entity=null;lobbyAvatar=null;remoteLobbyAvatars.clear();opened=[];hideSpot=false;chasePhase="idle";scene.fog=new THREE.FogExp2(0x090a0d,.026)}
 function makeElevator(){box(9,.4,8,M.floor,0,-.25,0);box(9,.25,8,M.ceiling,0,4.05,0);box(.3,4,8,M.wall,-4.5,1.8,0);box(.3,4,8,M.wall,4.5,1.8,0);box(9,4,.3,M.wall,0,1.8,4);box(9,4,.3,M.wall,0,1.8,-4);box(2.8,3.4,.22,M.dark,0,1.7,-3.82);box(.12,3.4,.12,M.brass,-1.45,1.7,-3.72);box(.12,3.4,.12,M.brass,1.45,1.7,-3.72);box(1.3,.08,.08,M.brass,0,3.4,-3.68);for(let i=0;i<2;i++){box(1.3,3.1,.1,M.wood2,(i?1:-1)*.68,1.65,-3.62);box(.05,2.8,.08,M.brass,(i?1:-1)*.68,1.65,-3.54)}box(3,.16,.45,M.wood2,0,.08,1.4);box(3,.12,.4,M.rug,0,.18,1.4);for(let x of [-3.5,3.5]){box(.55,2.2,.55,M.wood2,x,1.1,-2.6);cyl(.28,.28,.12,M.brass,x,2.25,-2.6)}chandelier(0,0);for(let x of [-2.5,2.5]){box(.7,.9,.7,M.wood,x,.45,2);cyl(.22,.22,.55,M.cloth,x,.95,2)}}
 function makeWallArt(x,y,z,side){const frame=box(.95,1.25,.12,M.brass,x,y,z);frame.rotation.y=side*Math.PI/2;const canvas=box(.78,1.08,.035,M.dark,x-side*.075,y,z);canvas.rotation.y=side*Math.PI/2;const artCanvas=document.createElement("canvas");artCanvas.width=128;artCanvas.height=180;const c=artCanvas.getContext("2d");c.fillStyle="#171614";c.fillRect(0,0,128,180);c.strokeStyle="#88704c";c.lineWidth=5;c.strokeRect(8,8,112,164);c.fillStyle="#43352c";c.beginPath();c.arc(66,64,26,0,Math.PI*2);c.fill();c.fillStyle="#08090b";c.beginPath();c.moveTo(20,155);c.quadraticCurveTo(58,70,108,155);c.fill();c.fillStyle="#b49a6b";c.font="bold 12px Georgia";c.textAlign="center";c.fillText("DARK HOTEL",64,162);const tex=new THREE.CanvasTexture(artCanvas);const art=new THREE.Mesh(new THREE.PlaneGeometry(.72,1.02),new THREE.MeshBasicMaterial({map:tex}));art.position.set(x-side*.1,y,z);art.rotation.y=side*Math.PI/2;scene.add(art)}
 function makeWallSconce(x,z,side){const g=new THREE.Group();g.position.set(x,2.5,z);scene.add(g);const base=box(.16,.32,.12,M.brass,0,0,0,g);base.rotation.z=.15;const stem=cyl(.035,.035,.3,M.brass,0,-.18,.06,g);stem.rotation.x=Math.PI/2;const bulb=new THREE.Mesh(new THREE.SphereGeometry(.11,10,8),new THREE.MeshStandardMaterial({color:0xffd7a0,emissive:0xffb65c,emissiveIntensity:1.8}));bulb.position.set(0,-.38,.08);g.add(bulb);point(x-side*.25,2.1,z,0xffc77d,.42,6)}
@@ -55,6 +56,33 @@ function decorateLobbyWithModels(){
   if(status)status.textContent=loaded+" modelos 3D carregados · Poly Haven CC0"+(failed?" · "+failed+" indisponíveis":"");
  });
 }
+function upgradeLobbyAvatar(root){
+ if(!root)return;
+ if(kenneyAvatarModel){for(const child of [...root.children])root.remove(child);const model=kenneyAvatarModel.clone(true);const bounds=new THREE.Box3().setFromObject(model);const size=bounds.getSize(new THREE.Vector3());const scale=2.25/Math.max(.01,size.y);model.scale.setScalar(scale);model.position.y=-bounds.min.y*scale;root.add(model);root.userData.kenneyModel=true;return}
+ if(kenneyAvatarPromise)return;
+ kenneyAvatarPromise=(async()=>{
+  const response=await fetch("../assets/kenney-blocky-characters/manifest.json",{cache:"force-cache"});
+  if(!response.ok)throw new Error("Kenney CC0 pack ainda não foi importado");
+  const manifest=await response.json();const files=Array.isArray(manifest.models)?manifest.models:[];
+  const candidate=files.find(file=>/\.(glb|gltf)$/i.test(file.path||""));if(!candidate)throw new Error("O pacote não trouxe um GLB/glTF compatível");
+  const url=new URL("../assets/kenney-blocky-characters/"+candidate.path,document.baseURI).href;
+  const loaded=await new GLTFLoader().loadAsync(url);kenneyAvatarModel=loaded.scene;
+  for(const avatarRoot of [lobbyAvatar,...remoteLobbyAvatars.values()])if(avatarRoot)upgradeLobbyAvatar(avatarRoot);
+ })().catch(error=>{console.info("DARKZBLOX: modelo Kenney indisponível; mantendo avatar de fallback:",error.message)});
+}
+function syncLobbyPlayers(players){
+ if(mode!=="lobby"||!Array.isArray(players))return;
+ const seen=new Set();
+ for(const item of players){
+  const id=String(item.id||"");if(!id||id===window.DARKZ_LOCAL_PLAYER_ID)continue;seen.add(id);
+  let root=remoteLobbyAvatars.get(id);if(!root){root=makeLobbyAvatar(new THREE.Vector3());remoteLobbyAvatars.set(id,root)}
+  const pos=item.position||{};root.position.lerp(new THREE.Vector3(Number(pos.x)||0,0,Number(pos.z)||0),.7);
+ }
+ for(const [id,root] of remoteLobbyAvatars){if(!seen.has(id)){scene.remove(root);remoteLobbyAvatars.delete(id)}}
+ const me=players.find(item=>String(item.id||"")===window.DARKZ_LOCAL_PLAYER_ID);
+ if(me?.position&&lobbyAvatar){const pos=me.position;player.pos.lerp(new THREE.Vector3(Number(pos.x)||0,player.pos.y,Number(pos.z)||0),.22);lobbyAvatar.position.set(player.pos.x,0,player.pos.z)}
+}
+window.addEventListener("darkz:room-state",event=>{const detail=event.detail||{};if(Array.isArray(detail.players))syncLobbyPlayers(detail.players)});
 function makeLobby(){
  resetScene();makeElevator();
  scene.background=new THREE.Color(0x171a20);scene.fog=new THREE.FogExp2(0x171a20,.012);
@@ -83,14 +111,14 @@ function makeLobby(){
  decorateLobbyWithModels();
  $("#chat-panel")?.classList.add("chat-open");appendChatMessage("SISTEMA","Bem-vindo ao lobby do DARKDOORS. Use / para conversar.","system");
 }
-function makeLobbyAvatar(){
+function makeLobbyAvatar(at=player.pos){
  const group=new THREE.Group();scene.add(group);
  const skin=mat(0xe0b58d),shirt=mat(0x3f638b),pants=mat(0x252c3a),shoe=mat(0x17191e);
  box(.72,.92,.42,shirt,0,1.28,0,group);box(.62,.62,.62,skin,0,2.08,0,group);
  box(.25,.82,.28,shirt,-.5,1.28,0,group);box(.25,.82,.28,shirt,.5,1.28,0,group);
  box(.3,.78,.32,pants,-.2,.43,0,group);box(.3,.78,.32,pants,.2,.43,0,group);
  box(.32,.18,.42,shoe,-.2,.08,-.035,group);box(.32,.18,.42,shoe,.2,.08,-.035,group);
- group.position.set(player.pos.x,0,player.pos.z);return group;
+ group.position.set(at.x,0,at.z);upgradeLobbyAvatar(group);return group;
 }
 function makeTableLobby(){box(2,.15,1.2,M.wood2,-2,.8,1.2);for(let x of [-2.8,-1.2])for(let z of [.8,1.6])box(.1,.8,.1,M.wood,x,.4,z)}
 function startHotel(){resetScene();document.body.classList.remove("lobby-mode");$("#lobby-info")?.classList.add("hidden");$("#chat-panel")?.classList.remove("chat-open");$("#chat-toggle").hidden=true;$("#camera-mode-label").textContent="PRIMEIRA PESSOA";makeHotel();startAmbient();player.pos.set(0,1.68,5.5);camera.position.copy(player.pos);yaw=0;pitch=0;room=0;health=100;$("#health").textContent=health;$("#room-number").textContent="01";$("#objective").textContent="Encontre a porta 01.";mode="playing";showToast("O elevador se fechou. Encontre a primeira porta.");}
@@ -105,11 +133,11 @@ $("#start").addEventListener("click",()=>{$("#start-screen").classList.add("hidd
 $("#retry").addEventListener("click",()=>{restart();lock()});$("#again").addEventListener("click",()=>{restart();lock()});
 canvas.addEventListener("click",()=>{if(mode==="playing")lock()});
 canvas.addEventListener("pointerdown",e=>{if(mode!=="lobby"||e.button!==0)return;orbitDragging=true;lastOrbitX=e.clientX;lastOrbitY=e.clientY;canvas.setPointerCapture?.(e.pointerId)});
-canvas.addEventListener("pointermove",e=>{if(!orbitDragging||mode!=="lobby")return;const dx=e.clientX-lastOrbitX,dy=e.clientY-lastOrbitY;lastOrbitX=e.clientX;lastOrbitY=e.clientY;yaw-=dx*.006;pitch=THREE.MathUtils.clamp(pitch+dy*.004,-.12,.78)});
+canvas.addEventListener("pointermove",e=>{if(!orbitDragging||mode!=="lobby")return;const dx=e.clientX-lastOrbitX,dy=e.clientY-lastOrbitY;lastOrbitX=e.clientX;lastOrbitY=e.clientY;yaw-=dx*.006*cameraSensitivity;pitch=THREE.MathUtils.clamp(pitch+dy*.004*cameraSensitivity,-.12,.78)});
 ["pointerup","pointercancel","lostpointercapture"].forEach(t=>canvas.addEventListener(t,()=>orbitDragging=false));
 canvas.addEventListener("wheel",e=>{if(mode!=="lobby")return;e.preventDefault();orbitDistance=THREE.MathUtils.clamp(orbitDistance+e.deltaY*.008,3.7,9.5)},{passive:false});
 document.addEventListener("pointerlockchange",()=>{locked=document.pointerLockElement===canvas});
-document.addEventListener("mousemove",e=>{if(!locked)return;yaw-=e.movementX*.0022;pitch=Math.max(-1.35,Math.min(1.35,pitch-e.movementY*.0022))});
+document.addEventListener("mousemove",e=>{if(!locked)return;yaw-=e.movementX*.0022*cameraSensitivity;pitch=Math.max(-1.35,Math.min(1.35,pitch-e.movementY*.0022*cameraSensitivity))});
 document.addEventListener("keydown",e=>{
  if(e.key==="Escape"){if($("#chat-panel")?.classList.contains("chat-open")){toggleChat(false);return}if($("#menu-panel")?.classList.contains("menu-open")){toggleMenu(false);return}if(locked)document.exitPointerLock?.()}
  if(e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement)return;
@@ -119,7 +147,7 @@ document.addEventListener("keydown",e=>{
 document.addEventListener("keyup",e=>keys[e.code]=false);
 $("#mobile-interact").addEventListener("click",interact);
 document.querySelectorAll("[data-move]").forEach(b=>{const k=b.dataset.move,map={forward:"KeyW",back:"KeyS",left:"KeyA",right:"KeyD"};b.addEventListener("pointerdown",e=>{e.preventDefault();keys[map[k]]=true});["pointerup","pointercancel","pointerleave"].forEach(t=>b.addEventListener(t,()=>keys[map[k]]=false))});
-function update(dt){if(mode!=="playing"&&mode!=="lobby")return;const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));let move=new THREE.Vector3();if(keys.KeyW||keys.ArrowUp)move.add(forward);if(keys.KeyS||keys.ArrowDown)move.sub(forward);if(keys.KeyD||keys.ArrowRight)move.add(right);if(keys.KeyA||keys.ArrowLeft)move.sub(right);if(move.lengthSq())move.normalize();player.running=!!(keys.ShiftLeft||keys.ShiftRight);const speed=player.running?6.2:4.2;player.pos.addScaledVector(move,speed*dt);if(!hideSpot)player.pos.x=THREE.MathUtils.clamp(player.pos.x,-4.15,4.15);if(mode==="lobby")player.pos.z=THREE.MathUtils.clamp(player.pos.z,-3.35,3.25);else player.pos.z=THREE.MathUtils.clamp(player.pos.z,-139,6.3);if(mode==="lobby"&&lobbyAvatar){
+function update(dt){if(mode!=="playing"&&mode!=="lobby")return;const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));let move=new THREE.Vector3();if(keys.KeyW||keys.ArrowUp)move.add(forward);if(keys.KeyS||keys.ArrowDown)move.sub(forward);if(keys.KeyD||keys.ArrowRight)move.add(right);if(keys.KeyA||keys.ArrowLeft)move.sub(right);if(move.lengthSq())move.normalize();player.running=!!(keys.ShiftLeft||keys.ShiftRight);const speed=mode==="lobby"?6:(player.running?6.2:4.2);if(document.querySelector(".dz-pause-backdrop.is-open"))move.set(0,0,0);if(mode==="lobby"){networkSendElapsed+=dt;if(networkSendElapsed>=1/12){networkSendElapsed=0;const net=window.DARKZ_ROOM_CLIENT;if(net)net.send({type:"input",axisX:move.x*Math.min(1,speed/6),axisZ:move.z*Math.min(1,speed/6),jump:false})}}player.pos.addScaledVector(move,speed*dt);if(!hideSpot)player.pos.x=THREE.MathUtils.clamp(player.pos.x,-4.15,4.15);if(mode==="lobby")player.pos.z=THREE.MathUtils.clamp(player.pos.z,-3.35,3.25);else player.pos.z=THREE.MathUtils.clamp(player.pos.z,-139,6.3);if(mode==="lobby"&&lobbyAvatar){
   lobbyAvatar.position.set(player.pos.x,0,player.pos.z);if(move.lengthSq())lobbyAvatar.rotation.y=yaw;
   const horizontal=orbitDistance*Math.cos(pitch);
   camera.position.set(player.pos.x+Math.sin(yaw)*horizontal,player.pos.y+1.05+Math.sin(pitch)*orbitDistance,player.pos.z+Math.cos(yaw)*horizontal);
@@ -135,7 +163,7 @@ if(entity&&audioCtx){const t=audioCtx.currentTime;const nearDist=Math.abs(player
 }
 
 // Audio synthesized locally with Web Audio; no external sound files.
-function initAudio(){if(audioCtx)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audioCtx=new AC();masterGain=audioCtx.createGain();masterGain.gain.value=.42;masterGain.connect(audioCtx.destination)}
+function initAudio(){if(audioCtx)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audioCtx=new AC();masterGain=audioCtx.createGain();masterGain.gain.value=.42*masterVolume;masterGain.connect(audioCtx.destination)}
 function tone(freq,duration,type="sine",gain=.08,slide=0){if(!audioCtx)return;const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.setValueAtTime(freq,audioCtx.currentTime);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(20,freq+slide),audioCtx.currentTime+duration);g.gain.setValueAtTime(.0001,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(gain,audioCtx.currentTime+.025);g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+duration);o.connect(g);g.connect(masterGain);o.start();o.stop(audioCtx.currentTime+duration+.03)}
 function noise(duration,gain=.08,filter=900){if(!audioCtx)return;const n=Math.floor(audioCtx.sampleRate*duration),buf=audioCtx.createBuffer(1,n,audioCtx.sampleRate),data=buf.getChannelData(0);for(let i=0;i<n;i++)data[i]=(Math.random()*2-1)*Math.pow(1-i/n,1.6);const src=audioCtx.createBufferSource(),f=audioCtx.createBiquadFilter(),g=audioCtx.createGain();src.buffer=buf;f.type="lowpass";f.frequency.value=filter;g.gain.value=gain;src.connect(f);f.connect(g);g.connect(masterGain);src.start()}
 function playSfx(kind){if(!audioCtx)return;if(audioCtx.state==="suspended")audioCtx.resume();if(kind==="door"){tone(170,.28,"triangle",.09,-100);noise(.42,.1,520)}if(kind==="warning"){for(let i=0;i<4;i++)setTimeout(()=>{tone(72,.34,"sawtooth",.11,-20);noise(.28,.06,260)},i*370)}if(kind==="rush"){noise(2.8,.2,520);tone(48,2.8,"sawtooth",.12,100)}if(kind==="step"){noise(.11,.045,180)}if(kind==="heartbeat"){tone(58,.13,"sine",.16,-15);setTimeout(()=>tone(48,.16,"sine",.13,-12),145)}if(kind==="impact"){noise(.8,.22,240);tone(42,.75,"sawtooth",.18,-22)}if(kind==="pass"){noise(1.8,.12,700);tone(95,1.3,"triangle",.08,-60)}if(kind==="creak"){tone(220,.5,"sawtooth",.025,-160);noise(.35,.025,600)}}
@@ -154,3 +182,11 @@ $("#chat-form")?.addEventListener("submit",e=>{e.preventDefault();const input=$(
 function render(){requestAnimationFrame(render);const dt=Math.min(clock.getDelta(),.05);update(dt);renderer.render(scene,camera)}
 window.addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5))});
 makeLobby();$("#start-screen").classList.remove("hidden");render();
+
+
+document.addEventListener("darkz:setting", event => {
+ const detail=event.detail||{};
+ if(Number.isFinite(detail.sensitivity))cameraSensitivity=THREE.MathUtils.clamp(detail.sensitivity,.1,2);
+ if(Number.isFinite(detail.volume)){masterVolume=THREE.MathUtils.clamp(detail.volume,0,1);if(masterGain&&audioCtx)masterGain.gain.setTargetAtTime(.42*masterVolume,audioCtx.currentTime,.04)}
+ if(typeof detail.quality==="string"){qualitySetting=detail.quality;const ratios={baixa:1,media:1.25,alta:1.5,automatica:Math.min(devicePixelRatio||1,1.5)};renderer.setPixelRatio(ratios[qualitySetting]||1.25);renderer.shadowMap.enabled=qualitySetting==="alta"}
+});
