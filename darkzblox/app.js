@@ -653,6 +653,8 @@ function init(){
  // Navegação e autenticação
  $("#login-open")?.addEventListener("click",()=>openAuth("login"));
  $("#signup-open")?.addEventListener("click",()=>openAuth("signup"));
+ $("#world-login-open")?.addEventListener("click",()=>openAuth("login"));
+ $("#world-signup-open")?.addEventListener("click",()=>openAuth("signup"));
  $("#profile-signup")?.addEventListener("click",()=>openAuth("signup"));
  $("#auth-form")?.addEventListener("submit",submitAuth);
  $$("[data-auth-mode]").forEach(b=>b.addEventListener("click",()=>{state.mode=b.dataset.authMode;renderAuth();}));
@@ -708,7 +710,7 @@ function init(){
  loadCatalogFromServer();
  restoreSession().then(()=>{
   if(state.profile){$("#login-worlds").hidden=true;setView("home");loadFriends();if(ONLINE)loadServerCollections();renderHomeRows();}
-  else{$("#login-worlds").hidden=true;setView("home");}
+  else{$("#login-worlds").hidden=false;$("#login-worlds").setAttribute("aria-hidden","false");}
  }).catch(()=>{state.profile=null;$("#login-worlds").hidden=false;openAuth("login");});
 }
 document.addEventListener("DOMContentLoaded",init);
