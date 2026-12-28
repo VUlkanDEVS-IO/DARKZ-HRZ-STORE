@@ -10,7 +10,7 @@ const USER_GAMES_KEY="darkzblox.user.games.v1";
 const FAV_KEY="darkzblox.favorites.v1";
 const MAX_AVATAR=Number(cfg.MAX_LOCAL_AVATAR_BYTES||716800);
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
-const state={profile:null,mode:"login",avatarFile:null,avatarPreview:"",avatarPreset:"",avatarColor:"#d8d1ff",selectedGame:null,filter:"all",studioStep:0,studioIdea:null,catalogItems:null,remoteFavorites:null,remoteProjects:null,avatarChanged:false,toastTimer:0};
+const state={profile:null,mode:"login",avatarFile:null,avatarPreview:"",avatarPreset:"",avatarColor:"#d8d1ff",selectedGame:null,filter:"all",studioStep:0,studioIdea:null,catalogItems:null,remoteFavorites:null,remoteProjects:null,friends:null,friendsBusy:false,friendsError:"",avatarChanged:false,toastTimer:0};
 const GAMES=[
 {id:"darkdoors",title:"DARKDOORS",creator:"@DarkzStudio",status:"Protótipo 001 · teste web",category:"Terror / Sobrevivência",filters:["Terror"],description:"Abra portas numeradas em um hotel escuro, sobreviva a entidades e esconda-se antes que as luzes pisquem.",tags:["Terror","Sobrevivência","Exploração"],art:"art-doors",mark:"DARKDOORS",sub:"HOTEL SOMBRIO"},
 {id:"zsaken",title:"ZSAKEN",creator:"@ShadowCore",status:"Em desenvolvimento",category:"Sobrevivência / Assimetria",filters:[],description:"Sobreviva a caçadores implacáveis em mapas sombrios usando habilidades, furtividade e trabalho em equipe.",tags:["Sobrevivência","Assimetria","Equipe"],art:"art-zsaken",mark:"ZSAKEN",sub:"CAÇADA SOMBRIA"},
@@ -65,6 +65,91 @@ async function loadServerCollections(){
  }catch(err){notify("Falha ao sincronizar perfil: "+err.message,true);}
 }
 
+function lastSeenLabel(value){
+ const stamp=Number(value||0);
+ if(!stamp)return "Último acesso não informado";
+ const minutes=Math.max(0,Math.floor((Date.now()/1000-stamp)/60));
+ if(minutes<2)return "Visto há pouco";
+ if(minutes<60)return "Visto há "+minutes+" min";
+ const hours=Math.floor(minutes/60);
+ if(hours<24)return "Visto há "+hours+" h";
+ return "Visto há "+Math.floor(hours/24)+" d";
+}
+function friendAvatarMarkup(person){
+ const raw=String(person.avatar||"");
+ const safe=/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(raw)?raw:"";
+ return safe
+  ?'<span class="friend-avatar"><img src="'+escapeHTML(safe)+'" alt="" loading="lazy"></span>'
+  :'<span class="friend-avatar"><span>'+escapeHTML(initials({username:person.username,displayName:person.display_name}))+'</span></span>';
+}
+function friendCardMarkup(person,action,label,meta){
+ const username=String(person.username||"");
+ return '<article class="friend-card">'+friendAvatarMarkup(person)+'<div class="friend-copy"><strong>'+escapeHTML(person.display_name||username)+'</strong><span>@'+escapeHTML(username)+'</span><small>'+escapeHTML(meta||"")+'</small></div><button class="button button-outline friend-action" type="button" data-friend-action="'+action+'" data-friend-username="'+escapeHTML(username)+'">'+label+'</button></article>';
+}
+function renderFriends(){
+ const guest=$("#friends-guest"),content=$("#friends-content");
+ if(!guest||!content)return;
+ const signed=!!state.profile;
+ guest.hidden=signed;content.hidden=!signed;
+ if(!signed)return;
+ const requestForm=$("#friend-request-form");
+ if(requestForm)requestForm.querySelectorAll("input,button").forEach(el=>el.disabled=!ONLINE);
+ const note=$("#friends-note");
+ if(note)note.textContent=!ONLINE
+  ?"Amigos na nuvem exigem uma conta DARK LOGIN conectada. O modo local não simula presença."
+  :"Amigos e solicitações vêm do DARK LOGIN. O horário abaixo é o último acesso registrado, não presença em tempo real.";
+ const data=state.friends||{friends:[],incoming_requests:[],outgoing_requests:[]};
+ $("#friends-list").innerHTML=state.friendsBusy
+  ?'<p class="friends-empty">Carregando seus amigos…</p>'
+  :((data.friends||[]).length?(data.friends||[]).map(person=>friendCardMarkup(person,"remove","Remover",lastSeenLabel(person.last_seen_at))).join(""):'<p class="friends-empty">Você ainda não tem amigos adicionados.</p>');
+ $("#friends-incoming").innerHTML=state.friendsBusy
+  ?'<p class="friends-empty">Carregando solicitações…</p>'
+  :((data.incoming_requests||[]).length?(data.incoming_requests||[]).map(person=>'<article class="friend-card">'+friendAvatarMarkup(person)+'<div class="friend-copy"><strong>'+escapeHTML(person.display_name||person.username)+'</strong><span>@'+escapeHTML(person.username)+'</span><small>Solicitação recebida</small></div><div class="friend-actions"><button class="button button-green friend-action" type="button" data-friend-action="accept" data-friend-username="'+escapeHTML(person.username)+'">Aceitar</button><button class="button button-outline friend-action" type="button" data-friend-action="decline" data-friend-username="'+escapeHTML(person.username)+'">Recusar</button></div></article>').join(""):'<p class="friends-empty">Nenhuma solicitação recebida.</p>');
+ $("#friends-outgoing").innerHTML=state.friendsBusy
+  ?'<p class="friends-empty">Carregando solicitações…</p>'
+  :((data.outgoing_requests||[]).length?(data.outgoing_requests||[]).map(person=>friendCardMarkup(person,"cancel","Cancelar","Aguardando resposta")).join(""):'<p class="friends-empty">Nenhuma solicitação enviada.</p>');
+ if(state.friendsError&&note)note.textContent=state.friendsError;
+}
+async function loadFriends(){
+ if(!state.profile){renderFriends();return;}
+ if(!ONLINE){state.friends={friends:[],incoming_requests:[],outgoing_requests:[]};renderFriends();return;}
+ state.friendsBusy=true;state.friendsError="";renderFriends();
+ try{state.friends=await api("/api/friends");}
+ catch(error){state.friendsError="Não foi possível carregar amigos: "+error.message;}
+ finally{state.friendsBusy=false;renderFriends();}
+}
+async function submitFriendRequest(event){
+ event.preventDefault();
+ if(!state.profile||!ONLINE){notify("Entre com sua conta DARK LOGIN para adicionar amigos.",true);return;}
+ const input=$("#friend-username"),button=$("#friend-request-submit"),username=String(input.value||"").trim();
+ if(!/^[A-Za-z0-9_]{3,20}$/.test(username)){notify("Use um nome de usuário válido (3–20 caracteres).",true);return;}
+ button.disabled=true;
+ try{
+  const result=await api("/api/friends/request",{method:"POST",body:JSON.stringify({username})});
+  input.value="";
+  if(result.status==="accepted")notify("Vocês já são amigos.");
+  else if(result.status==="incoming")notify("Esta pessoa já enviou uma solicitação. Confira as recebidas.");
+  else notify("Solicitação enviada para @"+(result.username||username)+".");
+  await loadFriends();
+ }catch(error){notify(error.message||"Não foi possível enviar a solicitação.",true);}
+ finally{button.disabled=false;}
+}
+async function runFriendAction(action,username,button){
+ if(!ONLINE||!state.profile){notify("Entre com DARK LOGIN para gerenciar amigos.",true);return;}
+ const routes={
+  accept:["/api/friends/respond",{username,action:"accept"}],
+  decline:["/api/friends/respond",{username,action:"decline"}],
+  cancel:["/api/friends/cancel",{username}],
+  remove:["/api/friends/remove",{username}]
+ };
+ const route=routes[action];if(!route)return;
+ button.disabled=true;
+ try{
+  await api(route[0],{method:"POST",body:JSON.stringify(route[1])});
+  notify(action==="accept"?"Solicitação aceita.":action==="remove"?"Amigo removido.":action==="cancel"?"Solicitação cancelada.":"Solicitação recusada.");
+  await loadFriends();
+ }catch(error){notify(error.message||"Não foi possível atualizar a lista.",true);button.disabled=false;}
+}
 function allGames(){return Array.isArray(state.catalogItems)?state.catalogItems:GAMES.concat(userGames());}
 function artMarkup(g){return '<div class="game-art '+escapeHTML(g.art||"art-custom")+'"><b>'+escapeHTML(g.mark||g.title)+'</b><small>'+escapeHTML(g.sub||"DARKZ ORIGINAL")+'</small></div>';}
 function cardMarkup(g){return '<button type="button" class="game-card" data-game-id="'+escapeHTML(g.id)+'">'+artMarkup(g)+'<span class="game-card-title">'+escapeHTML(g.title)+'</span><span class="game-card-creator">'+escapeHTML(g.creator||"@"+(state.profile?.username||"criador"))+' · '+escapeHTML(g.category)+'</span><span class="status-pill">'+escapeHTML(g.status)+'</span></button>';}
@@ -120,7 +205,7 @@ function setView(name){
  $$(".view").forEach(el=>{const on=el.id==="view-"+target;el.hidden=!on;el.classList.toggle("active",on);});
  $$(".nav-link,.side-link").forEach(el=>el.classList.toggle("active",el.dataset.viewTarget===target));
  if($("#account-dropdown"))$("#account-dropdown").hidden=true;
- if(target==="discover")renderCatalog();if(target==="profile")renderProfile();
+ if(target==="discover")renderCatalog();if(target==="profile")renderProfile();if(target==="friends")loadFriends();
  if(location.hash!=="#"+target)history.replaceState(null,"","#"+target);
  window.scrollTo({top:0,behavior:"smooth"});
 }
@@ -316,6 +401,9 @@ function init(){
  $$("[data-auth-mode]").forEach(b=>b.addEventListener("click",()=>{state.mode=b.dataset.authMode;renderAuth();}));
  $$("[data-close-dialog]").forEach(b=>b.addEventListener("click",()=>closeDialog(b.dataset.closeDialog)));
  $$("[data-view-target]").forEach(b=>b.addEventListener("click",()=>setView(b.dataset.viewTarget)));
+  $("#friend-request-form")?.addEventListener("submit",submitFriendRequest);
+  $("#friends-refresh")?.addEventListener("click",loadFriends);
+  $("#view-friends")?.addEventListener("click",event=>{const button=event.target.closest("[data-friend-action]");if(button)runFriendAction(button.dataset.friendAction,button.dataset.friendUsername,button);});
  $("#logout-button")?.addEventListener("click",logout);
  $("#account-trigger")?.addEventListener("click",()=>{$("#account-dropdown").hidden=!$("#account-dropdown").hidden;$("#account-trigger").setAttribute("aria-expanded",String(!$("#account-dropdown").hidden));});
 
