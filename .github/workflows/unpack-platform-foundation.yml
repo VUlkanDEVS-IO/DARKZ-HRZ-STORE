@@ -1,0 +1,80 @@
+name: Apply DARKZBLOX platform foundation bundle
+
+on:
+  push:
+    branches:
+      - feature/darkzblox-platform-foundation-001
+    paths:
+      - '.github/artifacts/darkzblox-platform-foundation.tar.gz.b64'
+
+permissions:
+  contents: write
+
+jobs:
+  apply-and-build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout platform branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Safely unpack and apply modular platform foundation
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64, io, pathlib, tarfile
+          bundle = pathlib.Path('.github/artifacts/darkzblox-platform-foundation.tar.gz.b64')
+          payload = base64.b64decode(bundle.read_text(encoding='ascii').strip(), validate=True)
+          total = 0
+          with tarfile.open(fileobj=io.BytesIO(payload), mode='r:gz') as archive:
+              for member in archive.getmembers():
+                  path = pathlib.PurePosixPath(member.name)
+                  if path.is_absolute() or '..' in path.parts or member.issym() or member.islnk() or not (member.isfile() or member.isdir()):
+                      raise SystemExit(f'Unsafe archive member: {member.name}')
+                  total += max(0, member.size)
+                  if total > 16 * 1024 * 1024:
+                      raise SystemExit('Foundation source bundle exceeds 16 MiB.')
+              archive.extractall('.', filter='data')
+          bundle.unlink()
+          PY
+          python3 tools/apply-platform-foundation.py
+      - name: Import official CC0 asset packs
+        run: |
+          python3 tools/assets/import-kenney.py
+          python3 tools/assets/download-polyhaven.py
+          python3 tools/assets/prepare-r36s-assets.py
+      - name: Validate shared clients, API and asset manifests
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test shared/protocol/protocol.test.mjs shared/avatar/schema.test.mjs tools/assets/validate-manifest.test.mjs darkzblox/platform-ui/components.test.mjs r36s-client/tests/project.test.mjs
+          node --check shared/protocol/index.mjs
+          node --check shared/avatar/schema.mjs
+          node --check darkzblox/platform-ui/room-client.js
+          node --check darkzblox/platform-ui/components.js
+          node --check darkzblox/platform-ui/avatar-renderer.js
+          node --check darkzblox/platform-ui/asset-library.js
+          node --check darkzblox/platform-ui/bootstrap.js
+          node --check darkzblox/darkdoors/lobby-assets.js
+          node --check darkzblox/studio-engine.js
+          node --check darkzblox/backend/worker.js
+          python3 -m py_compile tools/apply-platform-foundation.py tools/assets/import-kenney.py tools/assets/download-polyhaven.py tools/assets/prepare-r36s-assets.py
+      - name: Build and package the R36S ARM64 client
+        run: bash tools/build-r36s.sh
+      - name: Upload PortMaster package
+        uses: actions/upload-artifact@v4
+        with:
+          name: DARKZBLOX-R36S-PortMaster
+          path: DARKZBLOX-R36S-PortMaster.tar.gz
+          if-no-files-found: error
+      - name: Commit reviewed project source and bundled assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          if git diff --cached --quiet; then echo 'No changes to commit.'; exit 0; fi
+          git commit -m 'platform: apply modular DARKZBLOX foundation and import CC0 assets'
+          git push
