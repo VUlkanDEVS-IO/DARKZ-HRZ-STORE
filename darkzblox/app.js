@@ -1,3 +1,5 @@
+import { bindExperienceCards, classifyGlobalSearch, formatLastSeen, getRecentExperiences, isSocialTabAvailable } from "./portal-community.mjs";
+
 (function () {
 "use strict";
 const cfg=window.DARKZ_CONFIG||{};
@@ -65,16 +67,7 @@ async function loadServerCollections(){
  }catch(err){notify("Falha ao sincronizar perfil: "+err.message,true);}
 }
 
-function lastSeenLabel(value){
- const stamp=Number(value||0);
- if(!stamp)return "Último acesso não informado";
- const minutes=Math.max(0,Math.floor((Date.now()/1000-stamp)/60));
- if(minutes<2)return "Visto há pouco";
- if(minutes<60)return "Visto há "+minutes+" min";
- const hours=Math.floor(minutes/60);
- if(hours<24)return "Visto há "+hours+" h";
- return "Visto há "+Math.floor(hours/24)+" d";
-}
+function lastSeenLabel(value){return formatLastSeen(value);}
 function friendAvatarMarkup(person){
  const raw=String(person.avatar||"");
  const safe=/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(raw)?raw:"";
@@ -90,7 +83,7 @@ function friendCardMarkup(person,action,label,meta){
  return '<article class="friend-card">'+friendAvatarMarkup(person)+'<div class="friend-copy"><strong>'+escapeHTML(person.display_name||username)+'</strong><span>@'+escapeHTML(username)+'</span><small>'+escapeHTML(meta||"")+'</small></div><div class="friend-card-actions"><button class="button button-outline friend-action" type="button" data-friend-action="'+action+'" data-friend-username="'+escapeHTML(username)+'">'+label+'</button>'+messageButton+'</div></article>';
 }
 function switchFriendsTab(tab){
- const allowed=["friends","following","followers","requests"],target=allowed.includes(tab)?tab:"friends";
+ const target=isSocialTabAvailable(tab)?tab:"friends";
  state.friendsTab=target;
  $$("[data-friends-tab]").forEach(button=>{const active=button.dataset.friendsTab===target;button.classList.toggle("active",active);button.setAttribute("aria-selected",String(active));});
  ["friends","following","followers","requests"].forEach(name=>{const panel=$("#friends-panel-"+name);if(panel)panel.hidden=name!==target;});
@@ -176,7 +169,16 @@ async function searchPeople(query){
  }catch(error){host.hidden=false;list.innerHTML='<p class="friends-empty">Busca de pessoas indisponível: '+escapeHTML(error.message)+'</p>';}
 }
 function schedulePeopleSearch(query){
- clearTimeout(state.peopleSearchTimer);state.peopleSearchTimer=setTimeout(()=>searchPeople(query),260);
+ clearTimeout(state.peopleSearchTimer);
+ const intent=classifyGlobalSearch(query);
+ const host=$("#global-people-results"),list=$("#global-people-list");
+ if(intent.kind==="empty"){if(host)host.hidden=true;return;}
+ if(intent.kind==="invalid-player"){
+  if(host&&list){host.hidden=false;list.innerHTML='<p class="friends-empty">Para pesquisar uma pessoa, use @ seguido de um usuário válido (3–20 letras, números ou _).</p>';}
+  return;
+ }
+ const searchTerm=intent.kind==="player"?intent.username:intent.query;
+ state.peopleSearchTimer=setTimeout(()=>searchPeople(searchTerm),260);
 }
 function renderDirectMessages(){
  const host=$("#dm-messages");if(!host)return;host.replaceChildren();
@@ -347,7 +349,7 @@ function experienceMetricsMarkup(g){
 function cardMarkup(g){
  return '<button type="button" class="game-card experience-card" data-game-id="'+escapeHTML(g.id)+'">'+artMarkup(g,"experience-thumb")+'<span class="game-card-title">'+escapeHTML(g.title)+'</span><span class="game-card-creator">'+escapeHTML(g.creator||"@"+(state.profile?.username||"criador"))+' · '+escapeHTML(g.category)+'</span><span class="experience-card-metrics">'+experienceMetricsMarkup(g)+'</span></button>';
 }
-function bindGameCards(){$("[data-game-id]").forEach(b=>b.addEventListener("click",()=>openGame(b.dataset.gameId)));}
+function bindGameCards(){return bindExperienceCards(document,openGame);}
 function recentGameIds(){const list=parse(localStorage.getItem("darkzblox.recent-games.v1"));return Array.isArray(list)?list:[];}
 function rememberRecentGame(id){const next=[String(id),...recentGameIds().filter(item=>item!==String(id))].slice(0,12);try{localStorage.setItem("darkzblox.recent-games.v1",JSON.stringify(next));}catch{}}
 function renderHomeFriends(){
@@ -365,8 +367,7 @@ function renderHomeFriends(){
 }
 function renderHomeRows(){
  const games=allGames().filter(g=>!String(g.id).startsWith("user-")||g.listed);
- const played=new Set(recentGameIds());
- const continueGames=games.filter(g=>played.has(String(g.id)));
+ const continueGames=getRecentExperiences(recentGameIds(),games);
  const recentHost=$("#home-continue-grid");
  if(recentHost)recentHost.innerHTML=continueGames.length?continueGames.map(cardMarkup).join(""):'<div class="friends-carousel-empty">As experiências que você abrir aparecerão aqui. Escolha um jogo do catálogo para começar.</div>';
  const recommended=$("#home-recommended-grid");
