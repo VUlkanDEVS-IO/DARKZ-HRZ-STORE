@@ -418,7 +418,7 @@ function renderProfileCollections(){
 
 function setGameTab(tab){
  const allowed=["about","store","servers"],target=allowed.includes(tab)?tab:"about";
- $("[data-game-tab]").forEach(button=>{const active=button.dataset.gameTab===target;button.classList.toggle("active",active);button.setAttribute("aria-selected",String(active));});
+ $$("[data-game-tab]").forEach(button=>{const active=button.dataset.gameTab===target;button.classList.toggle("active",active);button.setAttribute("aria-selected",String(active));});
  allowed.forEach(name=>{const panel=$("#game-tab-"+name);if(panel)panel.hidden=name!==target;});
 }
 function openGame(id){
@@ -683,7 +683,7 @@ function init(){
  $("#catalog-filters")?.addEventListener("click",e=>{const b=e.target.closest("[data-filter]");if(!b)return;state.filter=b.dataset.filter;$$("[data-filter]").forEach(x=>x.classList.toggle("selected",x===b));renderCatalog();});
  $("#game-favorite")?.addEventListener("click",()=>{if(!state.selectedGame)return;const key=state.selectedGame.slug||state.selectedGame.id;const list=favorites();const next=list.includes(key)?list.filter(x=>x!==key):list.concat(key);state.remoteFavorites=null;saveFavorites(next);$("#game-favorite").textContent=next.includes(key)?"★ Favoritado":"☆ Favoritar";renderProfileCollections();});
  $("#game-coming-soon")?.addEventListener("click",()=>{if($("#game-coming-soon").dataset.launch==="darkdoors"){rememberRecentGame("darkdoors");window.location.href="./darkdoors/index.html";}});
- $("[data-game-tab]").forEach(button=>button.addEventListener("click",()=>setGameTab(button.dataset.gameTab)));
+ $$("[data-game-tab]").forEach(button=>button.addEventListener("click",()=>setGameTab(button.dataset.gameTab)));
  $("#game-create-similar")?.addEventListener("click",()=>{closeDialog("game-dialog");setView("creators");});
 
  // Perfil
