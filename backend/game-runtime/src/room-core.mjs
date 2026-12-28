@@ -1,3 +1,23 @@
+
+const CHAT_PROFANITY = [
+  "filho da puta", "motherfucker", "arrombado", "buceta", "caralho",
+  "vagabunda", "vagabundo", "merda", "porra", "puta", "viado",
+  "fuck", "shit", "bitch", "asshole", "dick", "pussy", "fdp"
+];
+export function filterChatText(value) {
+  let body = String(value ?? "").normalize("NFC")
+    .replace(/[\u0000-\u001f\u007f-\u009f]/g, " ")
+    .replace(/\s+/g, " ").trim();
+  for (const word of CHAT_PROFANITY) {
+    const escaped = word.replace(/[|\\{}()[\]^$+*?.]/g, "\\export const ROOM_LIMITS");
+    const pattern = new RegExp("(^|[^\\p{L}\\p{N}_])(" + escaped + ")(?=$|[^\\p{L}\\p{N}_])", "giu");
+    body = body.replace(pattern, (_match, prefix, match) =>
+      prefix + [...match].map(character => /\s/.test(character) ? character : "*").join("")
+    );
+  }
+  return body;
+}
+
 export const ROOM_LIMITS = Object.freeze({
   maxPlayers: 8,
   maxMessageBytes: 4096,
@@ -31,7 +51,7 @@ export function parseClientMessage(raw) {
     }
   }
   if (value.type === "chat") {
-    const body = String(value.body ?? "").normalize("NFC").replace(/[\u0000-\u001f\u007f-\u009f]/g, " ").replace(/\s+/g, " ").trim();
+    const body = filterChatText(value.body);
     if (!body || body.length > 180) return { ok: false, error: "invalid_chat" };
     value.body = body;
   }

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   applyAuthoritativeInput,
+  filterChatText,
   parseClientMessage,
   safeJsonValue,
   updateRateWindow,
@@ -39,4 +40,10 @@ test("server payload rejects prototype keys and non-JSON values", () => {
   assert.equal(safeJsonValue({ ok: true }).ok, true);
   assert.equal(safeJsonValue({ ["__proto__"]: { polluted: true } }).ok, false);
   assert.equal(safeJsonValue("x".repeat(3000)).ok, false);
+});
+
+test("server chat filter masks profanities without matching inside ordinary words", () => {
+  assert.equal(filterChatText("olá, porra!"), "olá, *****!");
+  assert.equal(filterChatText("isso é filho da puta."), "isso é ***** ** *****.");
+  assert.equal(filterChatText("meu computador está pronto"), "meu computador está pronto");
 });
