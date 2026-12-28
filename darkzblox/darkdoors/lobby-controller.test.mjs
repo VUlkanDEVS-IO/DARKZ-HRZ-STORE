@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   LOBBY_CAMERA, LobbyOrbitInput, advanceVerticalPhysics, cameraRelativeMovement,
   dampAngle, isGameUiTarget, orbitCameraPosition, resolveAnimationState
-} from './lobby-controller.js';
+} from './lobby-controller.mjs';
 
 test('WASD moves relative to camera yaw and diagonal speed is normalized', () => {
   assert.deepEqual(cameraRelativeMovement({ KeyW: true }, 0), { x: 0, z: -1, length: 1 });
