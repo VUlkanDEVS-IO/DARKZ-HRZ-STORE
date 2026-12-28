@@ -13,7 +13,7 @@ export function mountPlatformUI({ root, client = null, deviceMode = 'web', token
   root.dataset.device = deviceMode;
   root.innerHTML = `
     <nav class="dz-topbar" aria-label="Controles do jogo">
-      <div class="dz-topbar-group">${button('menu', 'Menu e configurações', 'menu')}${button('chat', 'Alternar chat', 'chat', 'true')}</div>
+      <div class="dz-topbar-group">${button('menu', 'Menu e configurações', 'menu')}${button('chat', 'Alternar chat', 'chat', 'false')}</div>
       <div class="dz-topbar-group">${button('players', 'Jogadores na sala', 'people')}${button('inventory', 'Inventário e emotes', 'bag')}</div>
     </nav>
     <section class="dz-chat" aria-label="Chat da experiência">
@@ -45,9 +45,20 @@ export function mountPlatformUI({ root, client = null, deviceMode = 'web', token
   let activeTab = 'players';
   let players = [];
   let unread = 0;
-  let chatVisible = true;
+  let chatVisible = false;
   let menuOpen = false;
   const mutedUsers = new Set();
+  const settingsKey = `darkzblox.client.settings.${deviceMode}.v1`;
+  const defaultSettings = { sensitivity: 0.65, volume: 0.8, quality: deviceMode === 'r36s' ? 'baixa' : 'media', fullscreen: 'auto' };
+  let clientSettings = { ...defaultSettings };
+  try {
+    const saved = JSON.parse(localStorage.getItem(settingsKey) || 'null');
+    if (saved && typeof saved === 'object') clientSettings = { ...defaultSettings, ...saved };
+  } catch { /* storage can be unavailable in private/embedded contexts */ }
+  const saveSettings = patch => {
+    clientSettings = { ...clientSettings, ...patch };
+    try { localStorage.setItem(settingsKey, JSON.stringify(clientSettings)); } catch { /* keep settings for this session */ }
+  };
   let avatarRenderer = null;
   let appearance = { ...DEFAULT_LOADOUT, partColors: {} };
   const apiBase = String(apiBaseOption || window.DARKZ_CONFIG?.API_BASE_URL || '').replace(/\/$/, '');
@@ -61,6 +72,7 @@ export function mountPlatformUI({ root, client = null, deviceMode = 'web', token
     else {
       const name = document.createElement('strong');
       name.textContent = `${String(message.username || 'Jogador')}:`;
+      name.style.color = usernameColor(message.username || 'Jogador');
       const text = document.createElement('span');
       text.textContent = ` ${String(message.body || '')}`;
       row.append(name, text);
@@ -84,7 +96,7 @@ export function mountPlatformUI({ root, client = null, deviceMode = 'web', token
       const username = String(player.username || 'Jogador');
       const escaped = escapeHtml(username);
       const isMuted = mutedUsers.has(username);
-      return `<article class="dz-player"><span class="dz-player-avatar">${escapeHtml(initials(username))}</span><span class="dz-player-info"><strong>${escaped}</strong><small>${escapeHtml(player.id || '')}</small></span><span class="dz-player-actions"><button class="dz-action" data-player-add="${escaped}" ${!token || !apiBase ? 'disabled' : ''}>Adicionar</button><button class="dz-action" data-player-mute="${escaped}">${isMuted ? 'Ativar' : 'Silenciar'}</button></span></article>`;
+      return `<article class="dz-player"><span class="dz-player-avatar">${playerAvatarMarkup(player)}</span><span class="dz-player-info"><strong>${escaped}</strong><small>${escapeHtml(player.id || '')}</small></span><span class="dz-player-actions"><button class="dz-action" data-player-add="${escaped}" ${!token || !apiBase ? 'disabled' : ''}>Adicionar</button><button class="dz-action" data-player-mute="${escaped}">${isMuted ? 'Ativar' : 'Silenciar'}</button></span></article>`;
     }).join('');
     if (activeTab === 'players') {
       content.innerHTML = `<h2>Jogadores</h2><p class="dz-subtitle">Presença recebida do servidor desta sala.</p><div class="dz-players">${people || '<div class="dz-empty">Nenhum jogador confirmado pelo servidor.</div>'}</div>${menuActions()}`;
@@ -100,15 +112,23 @@ export function mountPlatformUI({ root, client = null, deviceMode = 'web', token
         <div class="dz-settings">
           <div class="dz-setting"><label for="dz-sensitivity">Sensibilidade da câmera</label><output data-value="sensitivity">0.65</output><input id="dz-sensitivity" type="range" min="0.1" max="2" step="0.05" value="0.65"></div>
           <div class="dz-setting"><label for="dz-volume">Volume geral</label><output data-value="volume">80%</output><input id="dz-volume" type="range" min="0" max="100" step="1" value="80"></div>
-          <div class="dz-setting"><label for="dz-quality">Qualidade gráfica</label><select id="dz-quality"><option>Automática</option><option>Baixa</option><option selected>Média</option><option>Alta</option></select></div>
+          <div class="dz-setting"><label for="dz-quality">Qualidade gráfica</label><select id="dz-quality"><option value="automatica">Automática</option><option value="baixa">Baixa · R36S</option><option value="media">Média</option><option value="alta">Alta · Web</option></select></div>
           <div class="dz-setting"><label for="dz-fullscreen">Tela cheia</label><select id="dz-fullscreen"><option value="auto">Automático</option><option value="on">Ativada</option><option value="off">Desativada</option></select></div>
         </div>${menuActions()}`;
       const sens = $('#dz-sensitivity');
-      sens?.addEventListener('input', () => { $('[data-value="sensitivity"]').textContent = Number(sens.value).toFixed(2); document.dispatchEvent(new CustomEvent('darkz:setting', { detail: { sensitivity: Number(sens.value) } })); });
+      sens.value = String(clientSettings.sensitivity);
+      $('[data-value="sensitivity"]').textContent = Number(sens.value).toFixed(2);
       const volume = $('#dz-volume');
-      volume?.addEventListener('input', () => { $('[data-value="volume"]').textContent = `${volume.value}%`; document.dispatchEvent(new CustomEvent('darkz:setting', { detail: { volume: Number(volume.value) / 100 } })); });
-      $('#dz-quality')?.addEventListener('change', event => document.dispatchEvent(new CustomEvent('darkz:setting', { detail: { quality: event.target.value.toLowerCase() } })));
-      $('#dz-fullscreen')?.addEventListener('change', event => { if (event.target.value === 'on' && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); if (event.target.value === 'off' && document.fullscreenElement) document.exitFullscreen().catch(() => {}); });
+      volume.value = String(Math.round(Number(clientSettings.volume) * 100));
+      $('[data-value="volume"]').textContent = `${volume.value}%`;
+      const quality = $('#dz-quality');
+      quality.value = clientSettings.quality;
+      const fullscreen = $('#dz-fullscreen');
+      fullscreen.value = clientSettings.fullscreen;
+      sens?.addEventListener('input', () => { const value = Number(sens.value); $('[data-value="sensitivity"]').textContent = value.toFixed(2); saveSettings({ sensitivity: value }); document.dispatchEvent(new CustomEvent('darkz:setting', { detail: { sensitivity: value } })); });
+      volume?.addEventListener('input', () => { const value = Number(volume.value) / 100; $('[data-value="volume"]').textContent = `${volume.value}%`; saveSettings({ volume: value }); document.dispatchEvent(new CustomEvent('darkz:setting', { detail: { volume: value } })); });
+      quality?.addEventListener('change', event => { saveSettings({ quality: event.target.value }); document.dispatchEvent(new CustomEvent('darkz:setting', { detail: { quality: event.target.value } })); });
+      fullscreen?.addEventListener('change', event => { saveSettings({ fullscreen: event.target.value }); if (event.target.value === 'on' && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); if (event.target.value === 'off' && document.fullscreenElement) document.exitFullscreen().catch(() => {}); });
     } else if (tab === 'appearance') {
       renderAppearance();
       return;
@@ -244,7 +264,7 @@ export function mountPlatformUI({ root, client = null, deviceMode = 'web', token
     }
   }
 
-  setChatVisible(true);
+  setChatVisible(false);
   renderTab('players');
   return {
     setPlayers(next) { players = Array.isArray(next) ? next : []; if (menuOpen && activeTab === 'players') renderPlayers(); },
@@ -258,3 +278,14 @@ export function mountPlatformUI({ root, client = null, deviceMode = 'web', token
 
 function escapeHtml(value) { return String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]); }
 function initials(value) { return String(value || '?').trim().slice(0, 2).toUpperCase(); }
+function usernameColor(value) {
+  let hash = 0;
+  for (const char of String(value || 'player')) hash = ((hash << 5) - hash + char.charCodeAt(0)) | 0;
+  return `hsl(${Math.abs(hash) % 360} 72% 76%)`;
+}
+function playerAvatarMarkup(player) {
+  const raw = String(player.avatarUrl || player.avatar || '');
+  const safe = /^data:image\/(?:webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(raw) ? raw : '';
+  if (safe) return `<img src="${escapeHtml(safe)}" alt="" loading="lazy">`;
+  return escapeHtml(initials(player.username || player.id || 'Jogador'));
+}
