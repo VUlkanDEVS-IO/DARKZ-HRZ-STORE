@@ -84,7 +84,7 @@ function friendAvatarMarkup(person){
 }
 function friendCardMarkup(person,action,label,meta){
  const username=String(person.username||"");
- return '<article class="friend-card">'+friendAvatarMarkup(person)+'<div class="friend-copy"><strong>'+escapeHTML(person.display_name||username)+'</strong><span>@'+escapeHTML(username)+'</span><small>'+escapeHTML(meta||"")+'</small></div><div class="friend-card-actions"><button class="button button-outline friend-action" type="button" data-friend-action="'+action+'" data-friend-username="'+escapeHTML(username)+'">'+label+'</button><button class="button button-quiet" type="button" data-direct-message="'+escapeHTML(username)+'" '+(!ONLINE||!state.profile?'disabled':'')+'>Mensagem</button><button class="button button-quiet" type="button" disabled title="Convites de jogo ainda não estão disponíveis">Entrar no jogo</button></div></article>';
+ return '<article class="friend-card">'+friendAvatarMarkup(person)+'<div class="friend-copy"><strong>'+escapeHTML(person.display_name||username)+'</strong><span>@'+escapeHTML(username)+'</span><small>'+escapeHTML(meta||"")+'</small></div><div class="friend-card-actions"><button class="button button-outline friend-action" type="button" data-friend-action="'+action+'" data-friend-username="'+escapeHTML(username)+'">'+label+'</button><button class="button button-quiet" type="button" data-direct-message="'+escapeHTML(username)+'" '+(!ONLINE||!state.profile?'disabled':'')+'>Mensagem</button></div></article>';
 }
 function switchFriendsTab(tab){
  const allowed=["friends","following","followers","requests"],target=allowed.includes(tab)?tab:"friends";
@@ -449,12 +449,12 @@ function renderAccount(){
  renderProfile();renderHomeFriends();
 }
 function setView(name){
- const aliases={experiences:"discover",avatar:"profile",store:"profile",messages:"friends",groups:"friends"};
- const allowed=["home","discover","friends","creators","profile","library"],target=allowed.includes(aliases[name]||name)?(aliases[name]||name):"home";
+ const aliases={experiences:"discover",avatar:"profile",store:"profile",messages:"friends"};
+ const allowed=["home","discover","friends","groups","creators","profile","library"],target=allowed.includes(aliases[name]||name)?(aliases[name]||name):"home";
  $$(".view").forEach(el=>{const on=el.id==="view-"+target;el.hidden=!on;el.classList.toggle("active",on);});
  $$(".nav-link,.side-link").forEach(el=>el.classList.toggle("active",el.dataset.viewTarget===target));
  if($("#account-dropdown"))$("#account-dropdown").hidden=true;
- if(target==="discover")renderCatalog();if(target==="profile")renderProfile();if(target==="friends"){loadFriends();renderFriends();}
+ if(target==="discover")renderCatalog();if(target==="profile")renderProfile();if(target==="friends"){loadFriends();renderFriends();}if(target==="groups"){loadGroups();renderGroups();}
  if(location.hash!=="#"+target)history.replaceState(null,"","#"+target);
  window.scrollTo({top:0,behavior:"smooth"});
 }
@@ -660,7 +660,15 @@ function init(){
   $("#sidebar-toggle")?.addEventListener("click",()=>{document.body.classList.toggle("sidebar-collapsed");const expanded=!document.body.classList.contains("sidebar-collapsed");$("#sidebar-toggle").setAttribute("aria-expanded",String(expanded));$("#sidebar-toggle").setAttribute("aria-label",expanded?"Recolher menu":"Expandir menu");});
   $("#notification-button")?.addEventListener("click",()=>{setView("friends");switchFriendsTab("requests");});
   $("#settings-shortcut")?.addEventListener("click",()=>setView("profile"));
-  $("#view-friends")?.addEventListener("click",event=>{const button=event.target.closest("[data-friend-action]");if(button)runFriendAction(button.dataset.friendAction,button.dataset.friendUsername,button);});
+  $("#view-friends")?.addEventListener("click",event=>{const message=event.target.closest("[data-direct-message]");if(message){openDirectMessage(message.dataset.directMessage);return;}const button=event.target.closest("[data-friend-action]");if(button)runFriendAction(button.dataset.friendAction,button.dataset.friendUsername,button);});
+ $("#dm-form")?.addEventListener("submit",submitDirectMessage);
+ $("#groups-signin")?.addEventListener("click",()=>openAuth("login"));
+ $("#groups-refresh")?.addEventListener("click",loadGroups);
+ $("#group-create-form")?.addEventListener("submit",createGroup);
+ $("#group-list")?.addEventListener("click",event=>{const button=event.target.closest("[data-group-id]");if(button)selectGroup(button.dataset.groupId);});
+ $("#groups-list")?.addEventListener("click",event=>{const button=event.target.closest("[data-group-id]");if(button)selectGroup(button.dataset.groupId);});
+ $("#group-message-form")?.addEventListener("submit",submitGroupMessage);
+ $("#group-leave")?.addEventListener("click",leaveGroup);
  $("#logout-button")?.addEventListener("click",logout);
  $("#account-trigger")?.addEventListener("click",()=>{$("#account-dropdown").hidden=!$("#account-dropdown").hidden;$("#account-trigger").setAttribute("aria-expanded",String(!$("#account-dropdown").hidden));});
 
