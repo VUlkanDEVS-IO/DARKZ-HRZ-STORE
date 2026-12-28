@@ -1,0 +1,66 @@
+name: DARKZBLOX portal, lobby and shared-client checks
+
+on:
+  push:
+    branches:
+      - feature/darkzblox-platform-foundation-001
+      - feature/darkzblox-roblox-experience-camera-ui-001
+    paths:
+      - "darkzblox/**"
+      - "shared/**"
+      - "tools/assets/validate-manifest.mjs"
+      - "tools/assets/validate-manifest.test.mjs"
+      - "tools/build-r36s.sh"
+      - "r36s-client/**"
+      - ".github/workflows/darkzblox-roblox-experience.yml"
+  pull_request:
+    paths:
+      - "darkzblox/**"
+      - "shared/**"
+      - "tools/assets/validate-manifest.mjs"
+      - "tools/assets/validate-manifest.test.mjs"
+      - "tools/build-r36s.sh"
+      - "r36s-client/**"
+      - ".github/workflows/darkzblox-roblox-experience.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  portal-and-client:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check JavaScript syntax
+        run: |
+          set -euo pipefail
+          node --check darkzblox/app.js
+          node --check darkzblox/platform-ui/components.js
+          node --check darkzblox/platform-ui/bootstrap.js
+          node --check darkzblox/platform-ui/room-client.js
+          node --check darkzblox/platform-ui/avatar-renderer.js
+          node --check darkzblox/platform-ui/asset-library.js
+          node --check darkzblox/studio-engine.js
+          node --check darkzblox/studio.js
+          node --check darkzblox/darkdoors/game.js
+          node --check darkzblox/darkdoors/lobby-controller.mjs
+          node --check darkzblox/darkdoors/lobby-assets.js
+          node -e "JSON.parse(require('node:fs').readFileSync('darkzblox/platform-ui/tokens.json','utf8'))"
+
+      - name: Run portal, protocol, avatar and asset tests
+        run: |
+          node --test \
+            darkzblox/portal.test.mjs \
+            darkzblox/darkdoors/lobby-controller.test.mjs \
+            darkzblox/platform-ui/components.test.mjs \
+            shared/protocol/protocol.test.mjs \
+            shared/avatar/schema.test.mjs \
+            tools/assets/validate-manifest.test.mjs \
+            r36s-client/tests/project.test.mjs
