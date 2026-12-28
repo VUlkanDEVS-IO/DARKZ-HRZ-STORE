@@ -18,6 +18,8 @@ on:
       - "shared/**"
       - "tools/assets/validate-manifest.mjs"
       - "tools/assets/validate-manifest.test.mjs"
+      - "tools/build-r36s.sh"
+      - "r36s-client/**"
       - ".github/workflows/darkzblox-portal.yml"
 
 permissions:
