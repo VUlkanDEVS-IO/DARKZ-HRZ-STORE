@@ -76,3 +76,8 @@
 .friends-empty{padding:13px;margin:0;border:1px dashed var(--line,#e5e7eb);border-radius:10px;color:var(--muted,#7c8088);font-size:13px;text-align:center}
 @media(max-width:900px){.friends-grid{grid-template-columns:1fr}.friends-panel:first-child{grid-row:auto}}
 @media(max-width:600px){.friends-toolbar{align-items:stretch;flex-direction:column}.friend-request-form>div{flex-direction:column}.friend-request-form>div .button{width:100%}.friend-card{flex-wrap:wrap}.friend-copy{min-width:calc(100% - 62px)}.friend-card>.friend-action,.friend-actions{margin-left:52px}}
+
+
+/* Portal links share the same visual rhythm as their button-based siblings. */
+.main-nav a.nav-link { display:inline-flex; align-items:center; text-decoration:none; white-space:nowrap; }
+.sidebar a.side-link { text-decoration:none; }
