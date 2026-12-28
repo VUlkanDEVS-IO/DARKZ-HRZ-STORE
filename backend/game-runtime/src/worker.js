@@ -1,5 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { LuauState } from "luau-web";
+import { authenticateDarkLoginSession, sha256Base64Url } from "./auth-contract.mjs";
+import { issueOneTimeTicket, consumeOneTimeTicket } from "./ticket-contract.mjs";
 import { parseAvatarLoadout, DEFAULT_AVATAR_LOADOUT } from "./platform-core.mjs";
 import {
   ROOM_LIMITS,
@@ -22,30 +24,10 @@ const CORS = {
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { ...CORS, "Content-Type": "application/json" },
 });
-const encoder = new TextEncoder();
 let ticketSchemaPromise;
 let platformSchemaPromise;
 
-async function sha256(value) {
-  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(value)));
-  let binary = "";
-  for (const byte of digest) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
-}
-function randomTicket() {
-  const bytes = crypto.getRandomValues(new Uint8Array(32));
-  return [...bytes].map(byte => byte.toString(16).padStart(2, "0")).join("");
-}
-async function authenticate(request, env) {
-  const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
-  if (!token || token.length > 256) return null;
-  const tokenHash = await sha256(token);
-  const row = await env.DB.prepare(
-    "SELECT u.id,u.username,u.role,u.is_banned FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?"
-  ).bind(tokenHash, Math.floor(Date.now() / 1000)).first();
-  if (!row || row.is_banned) return null;
-  return { id: row.id, username: row.username, role: row.role || "user" };
-}
+const authenticate = authenticateDarkLoginSession;
 async function ensureTicketSchema(env) {
   if (!ticketSchemaPromise) {
     ticketSchemaPromise = (async () => {
@@ -54,6 +36,12 @@ async function ensureTicketSchema(env) {
       ).run();
       await env.DB.prepare(
         "CREATE INDEX IF NOT EXISTS idx_game_session_tickets_expires ON game_session_tickets(expires_at)"
+      ).run();
+      await env.DB.prepare(
+        "CREATE TABLE IF NOT EXISTS game_session_ticket_auth (ticket_hash TEXT PRIMARY KEY, session_token_hash TEXT NOT NULL)"
+      ).run();
+      await env.DB.prepare(
+        "CREATE INDEX IF NOT EXISTS idx_game_session_ticket_auth_session ON game_session_ticket_auth(session_token_hash)"
       ).run();
     })().catch(error => { ticketSchemaPromise = null; throw error; });
   }
@@ -108,11 +96,10 @@ export default {
       const game = await playableGame(env, slug);
       if (!game) return json({ error: "Jogo não publicado, não executável ou sem pacote instalado." }, 404);
       await ensureTicketSchema(env);
-      const ticket = randomTicket();
-      const now = Math.floor(Date.now() / 1000);
-      await env.DB.prepare(
-        "INSERT INTO game_session_tickets(ticket_hash,user_id,project_id,room_id,expires_at,created_at) VALUES(?,?,?,?,?,?)"
-      ).bind(await sha256(ticket), user.id, game.project_id, roomId, now + 60, now).run();
+      const ticket = await issueOneTimeTicket(env, {
+        userId: user.id, sessionTokenHash: user.sessionTokenHash,
+        projectId: game.project_id, roomId, ttlSeconds: 60,
+      });
       return json({ ok: true, ticket, expiresIn: 60, websocketUrl: webSocketUrl(request, slug, roomId, ticket) }, 201);
     }
 
@@ -126,9 +113,7 @@ export default {
       if (!/^[a-f0-9]{64}$/.test(ticket)) return json({ error: "Ticket inválido." }, 401);
       await ensureTicketSchema(env);
       const now = Math.floor(Date.now() / 1000);
-      const consumed = await env.DB.prepare(
-        "DELETE FROM game_session_tickets WHERE ticket_hash=? AND room_id=? AND expires_at>? RETURNING user_id,project_id"
-      ).bind(await sha256(ticket), roomId, now).first();
+      const consumed = await consumeOneTimeTicket(env, { ticket, roomId, nowSeconds: now });
       if (!consumed) return json({ error: "Ticket expirado, inválido ou já utilizado." }, 401);
       const [game, user] = await Promise.all([
         playableGame(env, slug),
@@ -191,10 +176,10 @@ export default {
       const [, roomId] = lobbyTicketRoute;
       if (!validRoomId(roomId)) return json({ error: "Sala inválida." }, 400);
       await ensureTicketSchema(env);
-      const ticket = randomTicket();
-      const now = Math.floor(Date.now() / 1000);
-      await env.DB.prepare("INSERT INTO game_session_tickets(ticket_hash,user_id,project_id,room_id,expires_at,created_at) VALUES(?,?,?,?,?,?)")
-        .bind(await sha256(ticket),user.id,"__darkz_platform_lobby__",roomId,now+60,now).run();
+      const ticket = await issueOneTimeTicket(env, {
+        userId: user.id, sessionTokenHash: user.sessionTokenHash,
+        projectId: "__darkz_platform_lobby__", roomId, ttlSeconds: 60,
+      });
       const wsUrl = new URL(request.url);
       wsUrl.protocol = wsUrl.protocol === "https:" ? "wss:" : "ws:";
       wsUrl.pathname = "/api/platform/lobby/" + encodeURIComponent(roomId) + "/connect";
@@ -220,8 +205,9 @@ export default {
       await ensureTicketSchema(env);
       await ensurePlatformSchema(env);
       const now = Math.floor(Date.now()/1000);
-      const consumed = await env.DB.prepare("DELETE FROM game_session_tickets WHERE ticket_hash=? AND project_id=? AND room_id=? AND expires_at>? RETURNING user_id")
-        .bind(await sha256(ticket),"__darkz_platform_lobby__",roomId,now).first();
+      const consumed = await consumeOneTimeTicket(env, {
+        ticket, projectId: "__darkz_platform_lobby__", roomId, nowSeconds: now,
+      });
       if (!consumed) return json({error:"Ticket expirado, inválido ou já utilizado."},401);
       const user = await env.DB.prepare("SELECT id,username,is_banned FROM users WHERE id=?").bind(consumed.user_id).first();
       if (!user || user.is_banned) return json({error:"Conta inválida ou banida."},403);
