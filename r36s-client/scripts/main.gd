@@ -4,6 +4,7 @@ const NetworkScript = preload("res://scripts/network.gd")
 const AssetLoaderScript = preload("res://scripts/asset_loader.gd")
 const AvatarScript = preload("res://scripts/avatar.gd")
 const MOVEMENT_INTERVAL := 1.0 / 12.0
+const SETTINGS_PATH := "user://darkzblox/settings.cfg"
 
 var network: DARKZRoomNetwork
 var asset_loader: DARKZAssetLoader
@@ -40,6 +41,7 @@ var chat_open := false
 var menu_page := 0
 
 func _ready() -> void:
+	_load_settings()
 	_build_world()
 	_build_local_avatar()
 	_build_camera()
@@ -50,6 +52,7 @@ func _ready() -> void:
 	network.players_updated.connect(_on_players_updated)
 	network.chat_message.connect(_on_chat_message)
 	_build_hud()
+	_set_master_volume(volume)
 	_prepare_assets()
 	_set_status("DARKZBLOX · lobby em terceira pessoa · 640×480")
 
@@ -145,7 +148,7 @@ func _build_pause(parent: Control) -> void:
 	var pants_button := _button("Calça", Vector2(82, 38)); pants_button.pressed.connect(func(): _cycle_appearance("pantsColor")); avatar_controls.add_child(pants_button)
 	settings_controls = VBoxContainer.new(); settings_controls.name = "SettingsControls"; settings_controls.visible = false; settings_controls.add_theme_constant_override("separation", 3); column.add_child(settings_controls)
 	var camera_label := Label.new(); camera_label.text = "SENSIBILIDADE DA CÂMERA"; settings_controls.add_child(camera_label)
-	camera_slider = HSlider.new(); camera_slider.min_value = 0.15; camera_slider.max_value = 1.5; camera_slider.step = 0.05; camera_slider.value = camera_sensitivity; camera_slider.custom_minimum_size = Vector2(0, 24); camera_slider.value_changed.connect(func(value: float): camera_sensitivity = value); settings_controls.add_child(camera_slider)
+	camera_slider = HSlider.new(); camera_slider.min_value = 0.15; camera_slider.max_value = 1.5; camera_slider.step = 0.05; camera_slider.value = camera_sensitivity; camera_slider.custom_minimum_size = Vector2(0, 24); camera_slider.value_changed.connect(_set_camera_sensitivity); settings_controls.add_child(camera_slider)
 	var volume_label := Label.new(); volume_label.text = "VOLUME GERAL"; settings_controls.add_child(volume_label)
 	volume_slider = HSlider.new(); volume_slider.min_value = 0.0; volume_slider.max_value = 1.0; volume_slider.step = 0.05; volume_slider.value = volume; volume_slider.custom_minimum_size = Vector2(0, 24); volume_slider.value_changed.connect(_set_master_volume); settings_controls.add_child(volume_slider)
 	var quality_row := HBoxContainer.new(); settings_controls.add_child(quality_row)
@@ -346,9 +349,35 @@ func _login_visible() -> bool:
 	var panel := hud.find_child("LoginPanel", true, false) as Control
 	return panel != null and panel.visible
 
+func _set_camera_sensitivity(value: float) -> void:
+	camera_sensitivity = clampf(value, 0.15, 1.5)
+	_save_settings()
+
 func _set_master_volume(value: float) -> void:
 	volume = clampf(value, 0.0, 1.0)
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(volume, 0.0001)))
+	_save_settings()
+
+func _load_settings() -> void:
+	var config := ConfigFile.new()
+	var error := config.load(SETTINGS_PATH)
+	if error != OK and error != ERR_FILE_NOT_FOUND:
+		push_warning("DARKZBLOX: não foi possível ler as preferências locais.")
+	camera_sensitivity = clampf(float(config.get_value("controls", "camera_sensitivity", camera_sensitivity)), 0.15, 1.5)
+	volume = clampf(float(config.get_value("audio", "volume", volume)), 0.0, 1.0)
+
+func _save_settings() -> void:
+	var directory := ProjectSettings.globalize_path("user://darkzblox")
+	var directory_error := DirAccess.make_dir_recursive_absolute(directory)
+	if directory_error != OK and directory_error != ERR_ALREADY_EXISTS:
+		push_warning("DARKZBLOX: não foi possível criar a pasta de preferências.")
+		return
+	var config := ConfigFile.new()
+	config.set_value("controls", "camera_sensitivity", camera_sensitivity)
+	config.set_value("audio", "volume", volume)
+	var save_error := config.save(SETTINGS_PATH)
+	if save_error != OK:
+		push_warning("DARKZBLOX: não foi possível salvar as preferências locais.")
 
 func _login() -> void:
 	var result := await network.login(username_input.text.strip_edges(), password_input.text)
