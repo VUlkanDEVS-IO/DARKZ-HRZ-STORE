@@ -58,3 +58,18 @@ The Worker is intentionally a separate service so the existing DARK LOGIN/auth A
 The Worker is deployed and its health endpoint responds at `https://darkz-game-runtime.enzolas140.workers.dev/health`. `workers.dev` is enabled, the D1 binding is connected, and the SQLite Durable Object namespace `DarkzGameRoom` has been created. The frontend branch now includes `GAME_API_BASE_URL` and a ticket-based WebSocket client SDK.
 
 **Current launch blocker:** the existing DARKZ catalog has no playable creator project package. Binary package storage is being moved to Backblaze B2 so it does not depend on enabling Cloudflare R2 in the Dashboard. The existing DARK LOGIN Worker must receive the B2 bucket settings and encrypted key secrets described in `darkzblox/backend/BACKBLAZE-B2.md`; until those secrets are configured and a real `.DZXP` is uploaded and verified, projects must remain non-playable. The game runtime continues to use the existing D1 `package_key` metadata and does not need B2 credentials.
+
+## DARK LOGIN authentication and WebSocket ticket contract (FOUNDATION 001)
+
+The runtime is a separate Worker and does not replace or modify the DARK LOGIN Worker. It validates the existing bearer token against the shared D1 schema:
+
+- sessions.token_hash is SHA-256 encoded as base64url without padding, matching darkzblox/backend/worker.js.
+- A session must have expires_at greater than the current time; banned users are rejected.
+- The runtime never stores the bearer token itself. The authentication adapter returns only the user identity and the session hash.
+- Game and platform-lobby tickets are random 256-bit values, expire after 60 seconds, and are stored only as SHA-256 hashes.
+- Each ticket is bound to the exact DARK LOGIN session that issued it. The WebSocket upgrade consumes the ticket once and revalidates that original session, so logout, session revocation, expiry, or a ban between ticket creation and connection fails closed.
+- The session binding is stored in the additive game_session_ticket_auth table (migrations/0003_ticket_session_binding.sql). The Worker also creates this table lazily for environments where the migration has not yet been applied.
+
+The integration tests in test/auth-ticket-contract.test.mjs cover hash compatibility, bearer parsing, expired/banned sessions, ticket issuance, one-use consumption, and revoked sessions.
+
+No deployment is part of this integration step. Validate CI and the shared-D1 contract first; deploy only after an explicit deployment review.
