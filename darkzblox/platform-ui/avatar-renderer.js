@@ -24,6 +24,39 @@ export class AvatarRenderer {
     const fill = new THREE.DirectionalLight(0x9bb8e8, .45); fill.position.set(4, 2, -3); scene.add(fill);
     const camera = new THREE.PerspectiveCamera(34, (container.clientWidth || 220) / (container.clientHeight || 150), .1, 20);
     camera.position.set(0, 1.35, 4.2); camera.lookAt(0, 1.05, 0);
+    let orbitYaw = 0, orbitPitch = 0, orbitDistance = 4.2, dragging = false, lastPointer = null;
+    const updateOrbitCamera = () => {
+      const targetY = 1.05;
+      camera.position.set(
+        Math.sin(orbitYaw) * orbitDistance,
+        targetY + Math.sin(orbitPitch) * orbitDistance * .24,
+        Math.cos(orbitYaw) * orbitDistance
+      );
+      camera.lookAt(0, targetY, 0);
+    };
+    const onPointerDown = event => {
+      if (event.button !== 0) return;
+      dragging = true; lastPointer = { x: event.clientX, y: event.clientY };
+      container.setPointerCapture?.(event.pointerId);
+    };
+    const onPointerMove = event => {
+      if (!dragging || !lastPointer) return;
+      orbitYaw -= (event.clientX - lastPointer.x) * .009;
+      orbitPitch = THREE.MathUtils.clamp(orbitPitch + (event.clientY - lastPointer.y) * .006, -.65, .65);
+      lastPointer = { x: event.clientX, y: event.clientY };
+      updateOrbitCamera();
+    };
+    const onPointerUp = () => { dragging = false; lastPointer = null; };
+    const onWheel = event => {
+      event.preventDefault();
+      orbitDistance = THREE.MathUtils.clamp(orbitDistance + Math.sign(event.deltaY) * .28, 3.1, 6.2);
+      updateOrbitCamera();
+    };
+    container.addEventListener('pointerdown', onPointerDown);
+    container.addEventListener('pointermove', onPointerMove);
+    container.addEventListener('pointerup', onPointerUp);
+    container.addEventListener('pointercancel', onPointerUp);
+    container.addEventListener('wheel', onWheel, { passive: false });
     const actor = new THREE.Group(); scene.add(actor);
     const material = (hex, roughness = .8, metalness = 0) => new THREE.MeshStandardMaterial({ color: hex, roughness, metalness });
     const rounded = (w, h, d, m, x, y, z, radius = .07) => {
@@ -116,7 +149,7 @@ export class AvatarRenderer {
         if (!options.isAssetApproved?.(url)) throw new Error('O modelo não foi aprovado no catálogo de assets.');
         const gltf = await loader.loadAsync(url); actor.add(gltf.scene); animate(); return gltf.scene;
       },
-      dispose() { resizeObserver?.disconnect(); cancelAnimationFrame(frame); renderer.dispose(); container.replaceChildren(); }
+      dispose() { resizeObserver?.disconnect(); container.removeEventListener('pointerdown', onPointerDown); container.removeEventListener('pointermove', onPointerMove); container.removeEventListener('pointerup', onPointerUp); container.removeEventListener('pointercancel', onPointerUp); container.removeEventListener('wheel', onWheel); cancelAnimationFrame(frame); renderer.dispose(); container.replaceChildren(); }
     };
   }
 }

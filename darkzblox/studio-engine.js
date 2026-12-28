@@ -8,7 +8,7 @@ import {STLLoader} from "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm
 import {loadPolyHavenModel} from "./platform-ui/asset-library.js";
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const API=String(window.DARKZ_CONFIG?.API_BASE_URL||"").replace(/\/$/,""),TOKEN_KEY=window.DARKZ_CONFIG?.API_TOKEN_STORAGE_KEY||"darkzblox.api.access.v1";
-const token=()=>sessionStorage.getItem(TOKEN_KEY);
+const token=()=>(localStorage.getItem(TOKEN_KEY)||sessionStorage.getItem(TOKEN_KEY));
 const state={scene:null,camera:null,renderer:null,orbit:null,gizmo:null,objects:[],selected:null,scripts:[],active:null,assets:[],assetFiles:[],projectId:null,project:null,dirty:false,playing:false,sim:null,editor:null,physics:{gravity:-19,solverIterations:12},runtimeBus:new Map(),keys:new Set(),last:performance.now(),frames:0,fpsAt:performance.now()};
 function toast(s){const e=$("#toast");e.textContent=s;e.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("show"),2600)}
 function log(s){$("#console").textContent+=($("#console").textContent?"\n":"")+String(s)}
@@ -47,7 +47,7 @@ async function zip(){const data=serialize(),z=new JSZip();z.file("project.json",
 async function save(){if(!token()){toast("Entre na DARK LOGIN para salvar na nuvem.");return false}try{const manifest=serialize(),body={title:manifest.title,category:"Aventura",description:"Projeto criado no DARKZ Studio Engine.",prompt:"Projeto 3D com scripts Luau.",listed:true,manifest};let r;if(!state.projectId){r=await api("/api/studio/projects",{method:"POST",body:JSON.stringify(body)});state.projectId=r.project.id;history.replaceState(null,"","?project="+state.projectId)}else r=await api("/api/studio/projects/"+state.projectId,{method:"PATCH",body:JSON.stringify(body)});state.project=r.project;state.dirty=false;$("#save-state").textContent="SALVO NA NUVEM";toast("Projeto salvo no DARKZ.");return true}catch(e){toast("Falha ao salvar: "+e.message);return false}}
 async function exportProject(){try{const b=await zip(),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=($("#project-title").value||"darkz-game").replace(/[^a-z0-9_-]/gi,"-")+".dzxp";a.click();URL.revokeObjectURL(u);toast("Projeto .DZXP exportado.")}catch(e){toast(e.message)}}
 async function publish(){if(!await save())return;try{const b=await zip(),r=await fetch(API+"/api/studio/projects/"+state.projectId+"/package",{method:"POST",headers:{Authorization:"Bearer "+token(),"Content-Type":"application/zip"},body:b});const v=await r.json().catch(()=>({}));if(!r.ok)throw Error(v.error||"HTTP "+r.status);await api("/api/studio/projects/"+state.projectId+"/publish",{method:"POST",body:"{}"});toast("Jogo publicado.")}catch(e){toast("Publicação: "+e.message)}}
-async async function restoreScene(items){
+async function restoreScene(items){
   for(const o of [...state.objects])state.scene.remove(o);
   state.objects=[];
   state.assets=[];

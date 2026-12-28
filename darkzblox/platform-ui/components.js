@@ -114,6 +114,7 @@ export function mountPlatformUI({ root, client = null, deviceMode = 'web', token
           <div class="dz-setting"><label for="dz-volume">Volume geral</label><output data-value="volume">80%</output><input id="dz-volume" type="range" min="0" max="100" step="1" value="80"></div>
           <div class="dz-setting"><label for="dz-quality">Qualidade gráfica</label><select id="dz-quality"><option value="automatica">Automática</option><option value="baixa">Baixa · R36S</option><option value="media">Média</option><option value="alta">Alta · Web</option></select></div>
           <div class="dz-setting"><label for="dz-fullscreen">Tela cheia</label><select id="dz-fullscreen"><option value="auto">Automático</option><option value="on">Ativada</option><option value="off">Desativada</option></select></div>
+          <div class="dz-setting"><label for="dz-language">Language</label><select id="dz-language"><option value="en-US">English</option><option value="pt-BR">PortuguÃªs (Brasil)</option></select></div>
         </div>${menuActions()}`;
       const sens = $('#dz-sensitivity');
       sens.value = String(clientSettings.sensitivity);
@@ -125,6 +126,9 @@ export function mountPlatformUI({ root, client = null, deviceMode = 'web', token
       quality.value = clientSettings.quality;
       const fullscreen = $('#dz-fullscreen');
       fullscreen.value = clientSettings.fullscreen;
+      const language = root.querySelector("#dz-language");
+      if(language){language.value = window.DARKZ_I18N?.locale || "en-US";}
+      language?.addEventListener("change", event => window.DARKZ_I18N?.setLocale(event.target.value));
       sens?.addEventListener('input', () => { const value = Number(sens.value); $('[data-value="sensitivity"]').textContent = value.toFixed(2); saveSettings({ sensitivity: value }); document.dispatchEvent(new CustomEvent('darkz:setting', { detail: { sensitivity: value } })); });
       volume?.addEventListener('input', () => { const value = Number(volume.value) / 100; $('[data-value="volume"]').textContent = `${volume.value}%`; saveSettings({ volume: value }); document.dispatchEvent(new CustomEvent('darkz:setting', { detail: { volume: value } })); });
       quality?.addEventListener('change', event => { saveSettings({ quality: event.target.value }); document.dispatchEvent(new CustomEvent('darkz:setting', { detail: { quality: event.target.value } })); });
