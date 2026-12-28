@@ -321,6 +321,43 @@ if(p==="/api/friends/remove"&&r.method==="POST"){
   ]);
   return J({ok:true});
 }
+if(p==="/api/social/following"&&r.method==="GET"){
+  if(!a)return J({error:"Faça login."},401);
+  const x=await e.DB.prepare("SELECT u.username,u.display_name,u.avatar,u.dark_points,u.last_seen_at,f.created_at FROM user_follows f JOIN users u ON u.id=f.followed_id WHERE f.follower_id=? AND u.is_banned=0 AND NOT EXISTS(SELECT 1 FROM friend_blocks b WHERE (b.blocker_id=f.follower_id AND b.blocked_id=f.followed_id) OR (b.blocker_id=f.followed_id AND b.blocked_id=f.follower_id)) ORDER BY u.username COLLATE NOCASE LIMIT 100").bind(a.u.id).all();
+  return J({following:x.results||[]});
+}
+if(p==="/api/social/followers"&&r.method==="GET"){
+  if(!a)return J({error:"Faça login."},401);
+  const x=await e.DB.prepare("SELECT u.username,u.display_name,u.avatar,u.dark_points,u.last_seen_at,f.created_at FROM user_follows f JOIN users u ON u.id=f.follower_id WHERE f.followed_id=? AND u.is_banned=0 AND NOT EXISTS(SELECT 1 FROM friend_blocks b WHERE (b.blocker_id=f.follower_id AND b.blocked_id=f.followed_id) OR (b.blocker_id=f.followed_id AND b.blocked_id=f.follower_id)) ORDER BY f.created_at DESC LIMIT 100").bind(a.u.id).all();
+  return J({followers:x.results||[]});
+}
+if(p==="/api/social/follow"&&r.method==="POST"){
+  if(!a)return J({error:"Faça login."},401);
+  const b=await r.json(),name=String(b.username||"").trim();
+  if(!/^[A-Za-z0-9_]{3,20}$/.test(name))return J({error:"Nome de usuário inválido."},400);
+  const target=await e.DB.prepare("SELECT id,username FROM users WHERE username=? COLLATE NOCASE AND is_banned=0").bind(name).first();
+  if(!target)return J({error:"Usuário não encontrado."},404);
+  if(target.id===a.u.id)return J({error:"Você não pode seguir a si mesmo."},400);
+  if(await blockedPair(e,a.u.id,target.id))return J({error:"Não é possível seguir este usuário."},403);
+  await e.DB.prepare("INSERT OR IGNORE INTO user_follows(follower_id,followed_id,created_at) VALUES(?,?,?)").bind(a.u.id,target.id,Math.floor(Date.now()/1000)).run();
+  return J({ok:true,username:target.username},201);
+}
+if(p==="/api/social/unfollow"&&r.method==="POST"){
+  if(!a)return J({error:"Faça login."},401);
+  const b=await r.json(),name=String(b.username||"").trim();
+  const target=await e.DB.prepare("SELECT id FROM users WHERE username=? COLLATE NOCASE").bind(name).first();
+  if(!target)return J({error:"Usuário não encontrado."},404);
+  await e.DB.prepare("DELETE FROM user_follows WHERE follower_id=? AND followed_id=?").bind(a.u.id,target.id).run();
+  return J({ok:true});
+}
+if(p==="/api/users/search"&&r.method==="GET"){
+  if(!a)return J({error:"Faça login."},401);
+  const query=String(new URL(r.url).searchParams.get("q")||"").trim().replace(/[\\%_]/g,"").slice(0,24);
+  if(query.length<2)return J({users:[]});
+  const pattern="%"+query+"%";
+  const x=await e.DB.prepare("SELECT u.username,u.display_name,u.avatar,u.dark_points,u.last_seen_at FROM users u WHERE u.id<>? AND u.is_banned=0 AND (u.username LIKE ? COLLATE NOCASE OR u.display_name LIKE ? COLLATE NOCASE) AND NOT EXISTS(SELECT 1 FROM friend_blocks b WHERE (b.blocker_id=? AND b.blocked_id=u.id) OR (b.blocker_id=u.id AND b.blocked_id=?)) ORDER BY CASE WHEN u.username=? COLLATE NOCASE THEN 0 ELSE 1 END,u.username COLLATE NOCASE LIMIT 20").bind(a.u.id,pattern,pattern,a.u.id,a.u.id,query).all();
+  return J({users:x.results||[]});
+}
 if(p==="/api/users/blocked"&&r.method==="GET"){
   if(!a)return J({error:"Faça login."},401);
   const x=await e.DB.prepare("SELECT u.username,b.created_at FROM friend_blocks b JOIN users u ON u.id=b.blocked_id WHERE b.blocker_id=? ORDER BY b.created_at DESC LIMIT 100").bind(a.u.id).all();

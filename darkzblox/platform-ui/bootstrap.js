@@ -30,6 +30,9 @@ if (root) {
   roomClient.addEventListener('chat', event => {
     window.dispatchEvent(new CustomEvent('darkz:chat-message', { detail: event.detail || {} }));
   });
+  roomClient.addEventListener('server_event', event => {
+    window.dispatchEvent(new CustomEvent('darkz:avatar-animation', { detail: event.detail || {} }));
+  });
 
   const ui = mountPlatformUI({
     root,

@@ -1,3 +1,5 @@
+import { bindExperienceCards, classifyGlobalSearch, formatLastSeen, getRecentExperiences, isSocialTabAvailable } from "./portal-community.mjs";
+
 (function () {
 "use strict";
 const cfg=window.DARKZ_CONFIG||{};
@@ -10,7 +12,7 @@ const USER_GAMES_KEY="darkzblox.user.games.v1";
 const FAV_KEY="darkzblox.favorites.v1";
 const MAX_AVATAR=Number(cfg.MAX_LOCAL_AVATAR_BYTES||716800);
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
-const state={profile:null,mode:"login",avatarFile:null,avatarPreview:"",avatarPreset:"",avatarColor:"#d8d1ff",selectedGame:null,filter:"all",studioStep:0,studioIdea:null,catalogItems:null,remoteFavorites:null,remoteProjects:null,friends:null,friendsBusy:false,friendsError:"",avatarChanged:false,toastTimer:0};
+const state={profile:null,mode:"login",avatarFile:null,avatarPreview:"",avatarPreset:"",avatarColor:"#d8d1ff",selectedGame:null,filter:"all",studioStep:0,studioIdea:null,catalogItems:null,remoteFavorites:null,remoteProjects:null,friends:null,friendsBusy:false,friendsError:"",friendsTab:"friends",followApiError:"",peopleSearch:[],peopleSearchError:"",peopleSearchTimer:0,groups:[],selectedGroup:null,groupMessages:[],groupMembers:[],groupBusy:false,dmUsername:"",dmMessages:[],avatarChanged:false,toastTimer:0,globalSearch:""};
 const GAMES=[
 {id:"darkdoors",title:"DARKDOORS",creator:"@DarkzStudio",status:"Protótipo 001 · teste web",category:"Terror / Sobrevivência",filters:["Terror"],description:"Abra portas numeradas em um hotel escuro, sobreviva a entidades e esconda-se antes que as luzes pisquem.",tags:["Terror","Sobrevivência","Exploração"],art:"art-doors",mark:"DARKDOORS",sub:"HOTEL SOMBRIO"},
 {id:"zsaken",title:"ZSAKEN",creator:"@ShadowCore",status:"Em desenvolvimento",category:"Sobrevivência / Assimetria",filters:[],description:"Sobreviva a caçadores implacáveis em mapas sombrios usando habilidades, furtividade e trabalho em equipe.",tags:["Sobrevivência","Assimetria","Equipe"],art:"art-zsaken",mark:"ZSAKEN",sub:"CAÇADA SOMBRIA"},
@@ -65,16 +67,7 @@ async function loadServerCollections(){
  }catch(err){notify("Falha ao sincronizar perfil: "+err.message,true);}
 }
 
-function lastSeenLabel(value){
- const stamp=Number(value||0);
- if(!stamp)return "Último acesso não informado";
- const minutes=Math.max(0,Math.floor((Date.now()/1000-stamp)/60));
- if(minutes<2)return "Visto há pouco";
- if(minutes<60)return "Visto há "+minutes+" min";
- const hours=Math.floor(minutes/60);
- if(hours<24)return "Visto há "+hours+" h";
- return "Visto há "+Math.floor(hours/24)+" d";
-}
+function lastSeenLabel(value){return formatLastSeen(value);}
 function friendAvatarMarkup(person){
  const raw=String(person.avatar||"");
  const safe=/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(raw)?raw:"";
@@ -84,39 +77,231 @@ function friendAvatarMarkup(person){
 }
 function friendCardMarkup(person,action,label,meta){
  const username=String(person.username||"");
- return '<article class="friend-card">'+friendAvatarMarkup(person)+'<div class="friend-copy"><strong>'+escapeHTML(person.display_name||username)+'</strong><span>@'+escapeHTML(username)+'</span><small>'+escapeHTML(meta||"")+'</small></div><button class="button button-outline friend-action" type="button" data-friend-action="'+action+'" data-friend-username="'+escapeHTML(username)+'">'+label+'</button></article>';
+ const messageButton=action==="remove"&&ONLINE&&state.profile
+  ?'<button class="button button-quiet" type="button" data-direct-message="'+escapeHTML(username)+'">Mensagem</button>'
+  :"";
+ return '<article class="friend-card">'+friendAvatarMarkup(person)+'<div class="friend-copy"><strong>'+escapeHTML(person.display_name||username)+'</strong><span>@'+escapeHTML(username)+'</span><small>'+escapeHTML(meta||"")+'</small></div><div class="friend-card-actions"><button class="button button-outline friend-action" type="button" data-friend-action="'+action+'" data-friend-username="'+escapeHTML(username)+'">'+label+'</button>'+messageButton+'</div></article>';
+}
+function switchFriendsTab(tab){
+ const target=isSocialTabAvailable(tab)?tab:"friends";
+ state.friendsTab=target;
+ $$("[data-friends-tab]").forEach(button=>{const active=button.dataset.friendsTab===target;button.classList.toggle("active",active);button.setAttribute("aria-selected",String(active));});
+ ["friends","following","followers","requests"].forEach(name=>{const panel=$("#friends-panel-"+name);if(panel)panel.hidden=name!==target;});
 }
 function renderFriends(){
  const guest=$("#friends-guest"),content=$("#friends-content");
  if(!guest||!content)return;
  const signed=!!state.profile;
  guest.hidden=signed;content.hidden=!signed;
- if(!signed)return;
+ if(!signed){renderHomeFriends();return;}
  const requestForm=$("#friend-request-form");
  if(requestForm)requestForm.querySelectorAll("input,button").forEach(el=>el.disabled=!ONLINE);
  const note=$("#friends-note");
  if(note)note.textContent=!ONLINE
   ?"Amigos na nuvem exigem uma conta DARK LOGIN conectada. O modo local não simula presença."
-  :"Amigos e solicitações vêm do DARK LOGIN. O horário abaixo é o último acesso registrado, não presença em tempo real.";
+  :"A lista de amigos e as solicitações vêm do DARK LOGIN. O status de presença em tempo real ainda não está disponível.";
  const data=state.friends||{friends:[],incoming_requests:[],outgoing_requests:[]};
+ const friends=data.friends||[],incoming=data.incoming_requests||[],outgoing=data.outgoing_requests||[];
+ const badge=$("#friends-request-badge");
+ if(badge){badge.textContent=incoming.length>99?"99+":String(incoming.length);badge.hidden=incoming.length===0;}
  $("#friends-list").innerHTML=state.friendsBusy
   ?'<p class="friends-empty">Carregando seus amigos…</p>'
-  :((data.friends||[]).length?(data.friends||[]).map(person=>friendCardMarkup(person,"remove","Remover",lastSeenLabel(person.last_seen_at))).join(""):'<p class="friends-empty">Você ainda não tem amigos adicionados.</p>');
+  :(friends.length?friends.map(person=>friendCardMarkup(person,"remove","Remover",lastSeenLabel(person.last_seen_at))).join(""):'<p class="friends-empty">Você ainda não tem amigos adicionados.</p>');
  $("#friends-incoming").innerHTML=state.friendsBusy
   ?'<p class="friends-empty">Carregando solicitações…</p>'
-  :((data.incoming_requests||[]).length?(data.incoming_requests||[]).map(person=>'<article class="friend-card">'+friendAvatarMarkup(person)+'<div class="friend-copy"><strong>'+escapeHTML(person.display_name||person.username)+'</strong><span>@'+escapeHTML(person.username)+'</span><small>Solicitação recebida</small></div><div class="friend-actions"><button class="button button-green friend-action" type="button" data-friend-action="accept" data-friend-username="'+escapeHTML(person.username)+'">Aceitar</button><button class="button button-outline friend-action" type="button" data-friend-action="decline" data-friend-username="'+escapeHTML(person.username)+'">Recusar</button></div></article>').join(""):'<p class="friends-empty">Nenhuma solicitação recebida.</p>');
+  :(incoming.length?incoming.map(person=>'<article class="friend-card">'+friendAvatarMarkup(person)+'<div class="friend-copy"><strong>'+escapeHTML(person.display_name||person.username)+'</strong><span>@'+escapeHTML(person.username)+'</span><small>Solicitação recebida</small></div><div class="friend-actions"><button class="button button-green friend-action" type="button" data-friend-action="accept" data-friend-username="'+escapeHTML(person.username)+'">Aceitar</button><button class="button button-outline friend-action" type="button" data-friend-action="decline" data-friend-username="'+escapeHTML(person.username)+'">Recusar</button></div></article>').join(""):'<p class="friends-empty">Nenhuma solicitação recebida.</p>');
  $("#friends-outgoing").innerHTML=state.friendsBusy
   ?'<p class="friends-empty">Carregando solicitações…</p>'
-  :((data.outgoing_requests||[]).length?(data.outgoing_requests||[]).map(person=>friendCardMarkup(person,"cancel","Cancelar","Aguardando resposta")).join(""):'<p class="friends-empty">Nenhuma solicitação enviada.</p>');
+  :(outgoing.length?outgoing.map(person=>friendCardMarkup(person,"cancel","Cancelar","Aguardando resposta")).join(""):'<p class="friends-empty">Nenhuma solicitação enviada.</p>');
+ const following=Array.isArray(data.following)?data.following:[];
+ const followers=Array.isArray(data.followers)?data.followers:[];
+ const unavailable=state.followApiError?escapeHTML(state.followApiError):"Ainda não há pessoas nesta lista.";
+ $("#friends-following").innerHTML=following.length?following.map(person=>friendCardMarkup(person,"unfollow","Deixar de seguir",lastSeenLabel(person.last_seen_at))).join(""):'<p class="friends-empty">'+unavailable+'</p>';
+ $("#friends-followers").innerHTML=followers.length?followers.map(person=>friendCardMarkup(person,"follow","Seguir",lastSeenLabel(person.last_seen_at))).join(""):'<p class="friends-empty">'+unavailable+'</p>';
  if(state.friendsError&&note)note.textContent=state.friendsError;
-}
-async function loadFriends(){
+ switchFriendsTab(state.friendsTab||"friends");
+ renderHomeFriends();
+}async function loadFriends(){
  if(!state.profile){renderFriends();return;}
- if(!ONLINE){state.friends={friends:[],incoming_requests:[],outgoing_requests:[]};renderFriends();return;}
+ if(!ONLINE){state.friends={friends:[],incoming_requests:[],outgoing_requests:[],following:[],followers:[]};state.followApiError="Relacionamentos online exigem DARK LOGIN conectado.";renderFriends();return;}
  state.friendsBusy=true;state.friendsError="";renderFriends();
- try{state.friends=await api("/api/friends");}
- catch(error){state.friendsError="Não foi possível carregar amigos: "+error.message;}
+ try{
+  state.friends=await api("/api/friends");
+  try{
+   const [following,followers]=await Promise.all([api("/api/social/following"),api("/api/social/followers")]);
+   state.friends.following=following.following||[];state.friends.followers=followers.followers||[];state.followApiError="";
+  }catch(error){
+   state.friends.following=[];state.friends.followers=[];
+   state.followApiError="Seguindo/Seguidores aguardam a migração D1 0003 e a atualização do Worker DARK LOGIN.";
+  }
+ }catch(error){state.friendsError="Não foi possível carregar amigos: "+error.message;}
  finally{state.friendsBusy=false;renderFriends();}
+}
+async function submitFollowRequest(event){
+ event.preventDefault();
+ if(!state.profile||!ONLINE){notify("Entre com DARK LOGIN para seguir pessoas.",true);return;}
+ const input=$("#follow-username"),button=$("#follow-submit"),username=String(input?.value||"").trim();
+ if(!/^[A-Za-z0-9_]{3,20}$/.test(username)){notify("Use um nome de usuário válido (3–20 caracteres).",true);return;}
+ button.disabled=true;
+ try{await api("/api/social/follow",{method:"POST",body:JSON.stringify({username})});input.value="";notify("Agora você está seguindo @"+username+".");await loadFriends();}
+ catch(error){notify(error.message||"Não foi possível seguir esta pessoa.",true);}
+ finally{button.disabled=false;}
+}
+async function followSearchResult(username,button){
+ if(!state.profile||!ONLINE){notify("Entre com DARK LOGIN para seguir pessoas.",true);return;}
+ button.disabled=true;
+ try{await api("/api/social/follow",{method:"POST",body:JSON.stringify({username})});notify("Agora você está seguindo @"+username+".");await loadFriends();schedulePeopleSearch(state.globalSearch);}
+ catch(error){notify(error.message||"Não foi possível seguir esta pessoa.",true);button.disabled=false;}
+}
+async function searchPeople(query){
+ const host=$("#global-people-results"),list=$("#global-people-list");if(!host||!list)return;
+ const term=String(query||"").trim();if(term.length<2){host.hidden=true;return;}
+ if(!ONLINE||!state.profile){
+  const known=[...(state.friends?.friends||[]),...(state.friends?.incoming_requests||[]),...(state.friends?.outgoing_requests||[])];
+  const people=known.filter(person=>(String(person.username||"")+" "+String(person.display_name||"")).toLowerCase().includes(term.toLowerCase()));
+  host.hidden=people.length===0;
+  list.innerHTML=people.map(person=>'<article class="friend-card">'+friendAvatarMarkup(person)+'<div class="friend-copy"><strong>'+escapeHTML(person.display_name||person.username)+'</strong><span>@'+escapeHTML(person.username)+'</span><small>Contato da sua comunidade</small></div></article>').join("");return;
+ }
+ try{
+  const result=await api("/api/users/search?q="+encodeURIComponent(term)),people=result.users||[];
+  host.hidden=people.length===0;
+  list.innerHTML=people.map(person=>'<article class="friend-card">'+friendAvatarMarkup(person)+'<div class="friend-copy"><strong>'+escapeHTML(person.display_name||person.username)+'</strong><span>@'+escapeHTML(person.username)+'</span><small>Jogador DARK LOGIN</small></div><div class="friend-card-actions"><button type="button" class="button button-outline" data-follow-user="'+escapeHTML(person.username)+'">Seguir</button><button type="button" class="button button-quiet" data-search-friend="'+escapeHTML(person.username)+'">Adicionar amigo</button></div></article>').join("");
+ }catch(error){host.hidden=false;list.innerHTML='<p class="friends-empty">Busca de pessoas indisponível: '+escapeHTML(error.message)+'</p>';}
+}
+function schedulePeopleSearch(query){
+ clearTimeout(state.peopleSearchTimer);
+ const intent=classifyGlobalSearch(query);
+ const host=$("#global-people-results"),list=$("#global-people-list");
+ if(intent.kind==="empty"){if(host)host.hidden=true;return;}
+ if(intent.kind==="invalid-player"){
+  if(host&&list){host.hidden=false;list.innerHTML='<p class="friends-empty">Para pesquisar uma pessoa, use @ seguido de um usuário válido (3–20 letras, números ou _).</p>';}
+  return;
+ }
+ const searchTerm=intent.kind==="player"?intent.username:intent.query;
+ state.peopleSearchTimer=setTimeout(()=>searchPeople(searchTerm),260);
+}
+function renderDirectMessages(){
+ const host=$("#dm-messages");if(!host)return;host.replaceChildren();
+ if(!state.dmMessages.length){const empty=document.createElement("p");empty.className="friends-empty";empty.textContent="Esta conversa ainda não tem mensagens.";host.append(empty);return;}
+ for(const message of state.dmMessages){
+  const row=document.createElement("article");row.className="dm-message"+(message.sender===state.profile?.username?" mine":"");
+  const sender=document.createElement("strong");sender.textContent=message.sender||"Jogador";
+  const body=document.createElement("p");body.textContent=message.body||"";
+  const time=document.createElement("small");time.textContent=message.created_at?new Date(Number(message.created_at)*1000).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}):"";
+  row.append(sender,body,time);host.append(row);
+ }
+ host.scrollTop=host.scrollHeight;
+}
+async function openDirectMessage(username){
+ if(!ONLINE||!state.profile){notify("Entre com DARK LOGIN para acessar mensagens.",true);return;}
+ state.dmUsername=String(username||"").trim();state.dmMessages=[];
+ $("#dm-title").textContent="Mensagem para @"+state.dmUsername;
+ $("#dm-status").textContent="Conversa privada entre amigos aceitos. As mensagens são carregadas do DARK LOGIN.";
+ $("#dm-input").disabled=true;$("#dm-send").disabled=true;
+ $("#dm-messages").innerHTML='<p class="friends-empty">Carregando conversa…</p>';
+ showDialog($("#direct-message-dialog"));
+ try{
+  const result=await api("/api/chat/messages?with="+encodeURIComponent(state.dmUsername));
+  state.dmMessages=result.messages||[];renderDirectMessages();
+  $("#dm-input").disabled=false;$("#dm-send").disabled=false;$("#dm-input").focus();
+ }catch(error){$("#dm-messages").textContent=error.message||"Não foi possível carregar a conversa.";}
+}
+async function submitDirectMessage(event){
+ event.preventDefault();
+ if(!state.dmUsername||!ONLINE)return;
+ const input=$("#dm-input"),button=$("#dm-send"),message=String(input.value||"").trim();
+ if(!message)return;
+ button.disabled=true;
+ try{
+  const result=await api("/api/chat/messages",{method:"POST",body:JSON.stringify({with:state.dmUsername,message})});
+  if(result.message)state.dmMessages.push(result.message);
+  input.value="";renderDirectMessages();
+ }catch(error){notify(error.message||"Não foi possível enviar a mensagem.",true);}
+ finally{button.disabled=false;input.focus();}
+}
+
+function renderGroupMessages(){
+ const host=$("#group-messages");if(!host)return;host.replaceChildren();
+ if(!state.selectedGroup){const empty=document.createElement("p");empty.className="friends-empty";empty.textContent="Selecione um grupo para carregar as mensagens.";host.append(empty);return;}
+ if(!state.groupMessages.length){const empty=document.createElement("p");empty.className="friends-empty";empty.textContent="Este grupo ainda não tem mensagens.";host.append(empty);return;}
+ for(const message of state.groupMessages){
+  const row=document.createElement("article");row.className="group-message";
+  const sender=document.createElement("strong");sender.textContent=message.sender||"Jogador";
+  const body=document.createElement("p");body.textContent=message.body||"";
+  const time=document.createElement("small");time.textContent=message.created_at?new Date(Number(message.created_at)*1000).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}):"";
+  row.append(sender,body,time);host.append(row);
+ }
+ host.scrollTop=host.scrollHeight;
+}
+function renderGroups(){
+ const guest=$("#groups-guest"),content=$("#groups-content");if(!guest||!content)return;
+ const signed=!!state.profile;guest.hidden=signed;content.hidden=!signed;
+ if(!signed)return;
+ const create=$("#group-create-form");
+ if(create)create.querySelectorAll("input,button").forEach(el=>el.disabled=!ONLINE);
+ const list=$("#groups-list");
+ if(!ONLINE){list.innerHTML='<p class="friends-empty">Grupos exigem uma conta DARK LOGIN conectada.</p>';}
+ else if(state.groupBusy&&!state.groups.length){list.innerHTML='<p class="friends-empty">Carregando grupos…</p>';}
+ else if(!state.groups.length){list.innerHTML='<p class="friends-empty">Você ainda não participa de grupos. Crie um e convide amigos aceitos.</p>';}
+ else list.innerHTML=state.groups.map(group=>'<button type="button" class="group-list-item'+(Number(state.selectedGroup?.id)===Number(group.id)?" active":"")+'" data-group-id="'+Number(group.id)+'"><strong>'+escapeHTML(group.name)+'</strong><small>'+numberLabel(group.member_count||0)+' membros · '+escapeHTML(group.member_role||"membro")+'</small><span>'+escapeHTML(group.last_message||"Sem mensagens")+'</span></button>').join("");
+ const selected=state.selectedGroup;
+ $("#group-selected-title").textContent=selected?.name||"Selecione um grupo";
+ $("#group-selected-meta").textContent=selected?numberLabel(selected.member_count||state.groupMembers.length)+" membros · DARKZ Social":"Suas conversas de grupo aparecem aqui.";
+ $("#group-leave").disabled=!selected||!ONLINE;
+ $("#group-message-input").disabled=!selected||!ONLINE;
+ $("#group-send").disabled=!selected||!ONLINE;
+ const memberHost=$("#group-members-list");
+ memberHost.innerHTML=state.groupMembers.map(member=>'<span class="group-member-chip">'+escapeHTML(member.username)+(member.member_role==="owner"?" · dono":"")+'</span>').join("");
+ renderGroupMessages();
+}
+async function loadGroups(){
+ if(!state.profile){renderGroups();return;}
+ if(!ONLINE){state.groups=[];state.selectedGroup=null;renderGroups();return;}
+ state.groupBusy=true;renderGroups();
+ try{
+  const result=await api("/api/groups");state.groups=result.groups||[];
+  if(state.selectedGroup&&!state.groups.some(group=>Number(group.id)===Number(state.selectedGroup.id)))state.selectedGroup=null;
+ }catch(error){notify("Não foi possível carregar grupos: "+error.message,true);}
+ finally{state.groupBusy=false;renderGroups();}
+}
+async function selectGroup(id){
+ const group=state.groups.find(item=>Number(item.id)===Number(id));if(!group)return;
+ state.selectedGroup=group;state.groupMessages=[];state.groupMembers=[];renderGroups();
+ try{
+  const [messages,members]=await Promise.all([api("/api/groups/"+Number(id)+"/messages"),api("/api/groups/"+Number(id)+"/members")]);
+  state.groupMessages=messages.messages||[];state.groupMembers=members.members||[];renderGroups();
+ }catch(error){notify(error.message||"Não foi possível abrir este grupo.",true);}
+}
+async function createGroup(event){
+ event.preventDefault();
+ if(!ONLINE||!state.profile){notify("Entre com DARK LOGIN para criar grupos.",true);return;}
+ const name=String($("#group-name").value||"").trim();
+ const members=String($("#group-members-input").value||"").split(",").map(value=>value.trim()).filter(Boolean);
+ if(name.length<3||name.length>32||members.length<1||members.length>11){notify("Use um nome de 3–32 caracteres e informe de 1 a 11 amigos aceitos.",true);return;}
+ const button=$("#group-create-form button[type=submit]");button.disabled=true;
+ try{
+  const result=await api("/api/groups",{method:"POST",body:JSON.stringify({name,members})});
+  $("#group-create-form").reset();notify("Grupo criado.");
+  await loadGroups();if(result.group?.id)await selectGroup(result.group.id);
+ }catch(error){notify(error.message||"Não foi possível criar o grupo.",true);}
+ finally{button.disabled=false;}
+}
+async function submitGroupMessage(event){
+ event.preventDefault();if(!state.selectedGroup||!ONLINE)return;
+ const input=$("#group-message-input"),button=$("#group-send"),message=String(input.value||"").trim();if(!message)return;
+ button.disabled=true;
+ try{
+  const result=await api("/api/groups/"+Number(state.selectedGroup.id)+"/messages",{method:"POST",body:JSON.stringify({message})});
+  if(result.message)state.groupMessages.push(result.message);input.value="";renderGroupMessages();
+ }catch(error){notify(error.message||"Não foi possível enviar a mensagem ao grupo.",true);}
+ finally{button.disabled=false;input.focus();}
+}
+async function leaveGroup(){
+ if(!state.selectedGroup||!ONLINE)return;
+ const id=Number(state.selectedGroup.id);
+ if(!window.confirm("Sair do grupo "+state.selectedGroup.name+"?"))return;
+ try{await api("/api/groups/"+id+"/leave",{method:"POST",body:JSON.stringify({})});state.selectedGroup=null;state.groupMessages=[];state.groupMembers=[];notify("Você saiu do grupo.");await loadGroups();}
+ catch(error){notify(error.message||"Não foi possível sair do grupo.",true);}
 }
 async function submitFriendRequest(event){
  event.preventDefault();
@@ -140,29 +325,80 @@ async function runFriendAction(action,username,button){
   accept:["/api/friends/respond",{username,action:"accept"}],
   decline:["/api/friends/respond",{username,action:"decline"}],
   cancel:["/api/friends/cancel",{username}],
-  remove:["/api/friends/remove",{username}]
+  remove:["/api/friends/remove",{username}],
+  follow:["/api/social/follow",{username}],
+  unfollow:["/api/social/unfollow",{username}]
  };
  const route=routes[action];if(!route)return;
  button.disabled=true;
  try{
   await api(route[0],{method:"POST",body:JSON.stringify(route[1])});
-  notify(action==="accept"?"Solicitação aceita.":action==="remove"?"Amigo removido.":action==="cancel"?"Solicitação cancelada.":"Solicitação recusada.");
+  notify(action==="accept"?"Solicitação aceita.":action==="remove"?"Amigo removido.":action==="cancel"?"Solicitação cancelada.":action==="follow"?"Agora você está seguindo @"+username+".":action==="unfollow"?"Você deixou de seguir @"+username+".":"Solicitação recusada.");
   await loadFriends();
  }catch(error){notify(error.message||"Não foi possível atualizar a lista.",true);button.disabled=false;}
 }
 function allGames(){return Array.isArray(state.catalogItems)?state.catalogItems:GAMES.concat(userGames());}
-function artMarkup(g){return '<div class="game-art '+escapeHTML(g.art||"art-custom")+'"><b>'+escapeHTML(g.mark||g.title)+'</b><small>'+escapeHTML(g.sub||"DARKZ ORIGINAL")+'</small></div>';}
-function cardMarkup(g){return '<button type="button" class="game-card" data-game-id="'+escapeHTML(g.id)+'">'+artMarkup(g)+'<span class="game-card-title">'+escapeHTML(g.title)+'</span><span class="game-card-creator">'+escapeHTML(g.creator||"@"+(state.profile?.username||"criador"))+' · '+escapeHTML(g.category)+'</span><span class="status-pill">'+escapeHTML(g.status)+'</span></button>';}
-function bindGameCards(){$$("[data-game-id]").forEach(b=>b.addEventListener("click",()=>openGame(b.dataset.gameId)));}
+function artMarkup(g,extraClass=""){return '<div class="game-art '+escapeHTML(g.art||"art-custom")+' '+escapeHTML(extraClass)+'"><b>'+escapeHTML(g.mark||g.title)+'</b><small>'+escapeHTML(g.sub||"DARKZ ORIGINAL")+'</small></div>';}
+function numberLabel(value){const number=Number(value);return Number.isFinite(number)&&value!==null&&value!==""?new Intl.NumberFormat("pt-BR",{notation:number>=10000?"compact":"standard",maximumFractionDigits:1}).format(number):"—";}
+function experienceMetricsMarkup(g){
+ const parts=[];
+ if(g.likePercent!==undefined&&g.likePercent!==null&&Number.isFinite(Number(g.likePercent)))parts.push('<span title="Taxa de aprovação">👍 '+escapeHTML(String(Math.round(Number(g.likePercent))))+'%</span>');
+ if(g.activePlayers!==undefined&&g.activePlayers!==null&&Number.isFinite(Number(g.activePlayers)))parts.push('<span title="Jogadores ativos">♟ '+escapeHTML(numberLabel(g.activePlayers))+'</span>');
+ return parts.length?parts.join(""):'<span class="metric-muted">Métricas ainda não publicadas</span>';
+}
+function cardMarkup(g){
+ return '<button type="button" class="game-card experience-card" data-game-id="'+escapeHTML(g.id)+'">'+artMarkup(g,"experience-thumb")+'<span class="game-card-title">'+escapeHTML(g.title)+'</span><span class="game-card-creator">'+escapeHTML(g.creator||"@"+(state.profile?.username||"criador"))+' · '+escapeHTML(g.category)+'</span><span class="experience-card-metrics">'+experienceMetricsMarkup(g)+'</span></button>';
+}
+function bindGameCards(){return bindExperienceCards(document,openGame);}
+function recentGameIds(){const list=parse(localStorage.getItem("darkzblox.recent-games.v1"));return Array.isArray(list)?list:[];}
+function rememberRecentGame(id){const next=[String(id),...recentGameIds().filter(item=>item!==String(id))].slice(0,12);try{localStorage.setItem("darkzblox.recent-games.v1",JSON.stringify(next));}catch{}}
+function renderHomeFriends(){
+ const host=$("#home-friends-carousel");if(!host)return;
+ const people=state.friends?.friends||[];
+ if(!state.profile){host.innerHTML='<div class="friends-carousel-empty"><span>Entre na sua conta DARK LOGIN para ver amigos e suas atividades.</span><button class="button button-outline" type="button" data-home-friends-signin>Entrar</button></div>';host.querySelector("[data-home-friends-signin]")?.addEventListener("click",()=>openAuth("login"));return;}
+ if(state.friendsBusy&&!state.friends){host.innerHTML='<p class="muted">Carregando sua comunidade…</p>';return;}
+ if(!people.length){host.innerHTML='<div class="friends-carousel-empty"><span>Você ainda não tem amigos adicionados. Encontre jogadores para montar sua comunidade.</span><button class="button button-outline" type="button" data-home-friends-open>Encontrar amigos</button></div>';host.querySelector("[data-home-friends-open]")?.addEventListener("click",()=>setView("friends"));return;}
+ host.innerHTML=people.map(person=>{
+  const raw=String(person.avatar||"");
+  const safe=/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(raw)?raw:"";
+  const image=safe?'<img src="'+escapeHTML(safe)+'" alt="" loading="lazy">':'<span class="avatar-fallback">'+escapeHTML(initials({username:person.username,displayName:person.display_name}))+'</span>';
+  return '<div class="friend-carousel-card"><div class="friend-carousel-avatar">'+image+'<i class="friend-status-dot" title="Status em tempo real indisponível"></i></div><strong class="friend-carousel-name">'+escapeHTML(person.display_name||person.username)+'</strong><small class="friend-carousel-meta">'+escapeHTML(lastSeenLabel(person.last_seen_at))+'</small></div>';
+ }).join("");
+}
+function renderHomeRows(){
+ const games=allGames().filter(g=>!String(g.id).startsWith("user-")||g.listed);
+ const continueGames=getRecentExperiences(recentGameIds(),games);
+ const recentHost=$("#home-continue-grid");
+ if(recentHost)recentHost.innerHTML=continueGames.length?continueGames.map(cardMarkup).join(""):'<div class="friends-carousel-empty">As experiências que você abrir aparecerão aqui. Escolha um jogo do catálogo para começar.</div>';
+ const recommended=$("#home-recommended-grid");
+ if(recommended)recommended.innerHTML=games.slice(0,8).map(cardMarkup).join("");
+ const trending=$("#home-trending-grid");
+ if(trending){
+  const measured=games.filter(g=>g.activePlayers!==undefined&&g.activePlayers!==null&&Number.isFinite(Number(g.activePlayers))).sort((a,b)=>Number(b.activePlayers)-Number(a.activePlayers)).slice(0,8);
+  trending.innerHTML=measured.length?measured.map(cardMarkup).join(""):'<div class="friends-carousel-empty">Ainda não há métricas públicas de jogadores para calcular tendências. Os números não serão estimados ou inventados.</div>';
+ }
+ bindGameCards();
+}
 function renderCatalog(){
- const q=($("#catalog-search")?.value||"").trim().toLowerCase();
+ const q=($("#catalog-search")?.value||state.globalSearch||"").trim().toLowerCase();
  const items=allGames().filter(g=>(!String(g.id).startsWith("user-")||g.listed)
   &&(state.filter==="all"||(g.filters||[]).includes(state.filter))
   &&(!q||(g.title+" "+g.creator+" "+g.category+" "+g.description).toLowerCase().includes(q)));
- $("#catalog-grid").innerHTML=items.length?items.map(cardMarkup).join(""):'<p class="muted">Nenhum conceito corresponde à pesquisa ou categoria.</p>';
- $("#home-catalog-grid").innerHTML=allGames().filter(g=>!String(g.id).startsWith("user-")||g.listed).slice(0,6).map(cardMarkup).join("");
+ const grid=$("#catalog-grid");if(grid)grid.innerHTML=items.length?items.map(cardMarkup).join(""):'<p class="muted">Nenhum conceito corresponde à pesquisa ou categoria.</p>';
+ const peopleHost=$("#global-people-results"),peopleList=$("#global-people-list"),groupsHost=$("#global-groups-results");
+ if(peopleHost&&peopleList){
+  const known=[...(state.friends?.friends||[]),...(state.friends?.incoming_requests||[]),...(state.friends?.outgoing_requests||[])];
+  const unique=Array.from(new Map(known.map(person=>[String(person.username||"").toLowerCase(),person])).values());
+  const people=q?unique.filter(person=>(String(person.username||"")+" "+String(person.display_name||"")).toLowerCase().includes(q)):[];
+  peopleHost.hidden=people.length===0;
+  peopleList.innerHTML=people.map(person=>'<article class="friend-card">'+friendAvatarMarkup(person)+'<div class="friend-copy"><strong>'+escapeHTML(person.display_name||person.username)+'</strong><span>@'+escapeHTML(person.username)+'</span><small>Contato encontrado na sua comunidade</small></div></article>').join("");
+ }
+ if(groupsHost)groupsHost.hidden=!q;
+ const legacy=$("#home-catalog-grid");if(legacy)legacy.innerHTML=gamesForHome().map(cardMarkup).join("");
+ renderHomeRows();
  bindGameCards();
 }
+function gamesForHome(){return allGames().filter(g=>!String(g.id).startsWith("user-")||g.listed).slice(0,6);}
 function profileProjectCard(p){
  const g={title:p.title,creator:"Projeto pessoal",category:p.category,status:p.status,art:"art-custom",mark:p.title,sub:"PROJETO R36S"};
  return '<button type="button" class="game-card" data-studio-project-id="'+escapeHTML(p.id)+'">'+artMarkup(g)+'<span class="game-card-title">'+escapeHTML(p.title)+'</span><span class="game-card-creator">'+escapeHTML(p.category)+'</span><span class="status-pill">'+escapeHTML(p.status)+'</span></button>';
@@ -180,13 +416,29 @@ function renderProfileCollections(){
  $$("[data-studio-project-id]").forEach(b=>b.addEventListener("click",()=>openSavedProject(b.dataset.studioProjectId)));
 }
 
+function setGameTab(tab){
+ const allowed=["about","store","servers"],target=allowed.includes(tab)?tab:"about";
+ $("[data-game-tab]").forEach(button=>{const active=button.dataset.gameTab===target;button.classList.toggle("active",active);button.setAttribute("aria-selected",String(active));});
+ allowed.forEach(name=>{const panel=$("#game-tab-"+name);if(panel)panel.hidden=name!==target;});
+}
 function openGame(id){
  const g=allGames().find(x=>x.id===id);if(!g)return;state.selectedGame=g;
- $("#game-detail-art").innerHTML=artMarkup(g);$("#game-detail-title").textContent=g.title;$("#game-detail-creator").textContent=(g.creator||"Criado no Studio")+" · "+g.category;$("#game-detail-description").textContent=g.description;$("#game-detail-status").textContent=g.status;
+ $("#game-detail-art").innerHTML=artMarkup(g,"experience-thumb");
+ $("#game-detail-title").textContent=g.title;
+ $("#game-detail-creator").textContent="por "+String(g.creator||"Criador DARKZ").replace(/^@?/,"@");
+ $("#game-detail-description").textContent=g.description||"Descrição não publicada.";
+ $("#game-detail-status").textContent=g.status;
  $("#game-detail-tags").innerHTML=(g.tags||g.filters||[]).map(t=>"<span>"+escapeHTML(t)+"</span>").join("");
+ const stats=$("#game-detail-stats");
+ if(stats)stats.innerHTML=[
+  ["activePlayers","Jogadores",value=>numberLabel(value)],
+  ["likePercent","Aprovação",value=>Math.round(Number(value))+"%"],
+  ["favorites","Favoritos",value=>numberLabel(value)]
+ ].map(([key,label,format])=>'<span><b>'+escapeHTML(g[key]!==undefined&&g[key]!==null?format(g[key]):"—")+'</b><small>'+label+'</small></span>').join("");
  $("#game-favorite").textContent=favorites().includes(id)?"★ Favoritado":"☆ Favoritar";
  const launch=$("#game-coming-soon");
- if(launch){const playable=id==="darkdoors";launch.disabled=!playable;launch.textContent=playable?"Jogar DARKDOORS 001":"Em breve";launch.dataset.launch=playable?"darkdoors":"";}
+ if(launch){const playable=id==="darkdoors";launch.disabled=!playable;launch.textContent=playable?"Jogar":"Indisponível";launch.dataset.launch=playable?"darkdoors":"";}
+ setGameTab("about");
  showDialog($("#game-dialog"));
 }
 function renderProfile(){
@@ -196,16 +448,17 @@ function renderProfile(){
 }
 function renderAccount(){
  const signed=!!state.profile;$("#guest-actions").hidden=signed;$("#account-menu").hidden=!signed;
- if(signed){avatar($("#header-avatar"),state.profile,"avatar-small");$("#header-display-name").textContent=state.profile.displayName||state.profile.username;}
+ if(signed){avatar($("#header-avatar"),state.profile,"avatar-small");avatar($("#home-avatar"),state.profile,"avatar-small");$("#header-display-name").textContent=state.profile.displayName||state.profile.username;}
  const welcome=$("#welcome-name");if(welcome)welcome.textContent=signed?(state.profile.displayName||state.profile.username):"jogador";
- renderProfile();
+ renderProfile();renderHomeFriends();
 }
 function setView(name){
- const allowed=["home","discover","friends","creators","profile","library"],target=allowed.includes(name)?name:"home";
+ const aliases={experiences:"discover",avatar:"profile",store:"profile",messages:"friends"};
+ const allowed=["home","discover","friends","groups","creators","profile","library"],target=allowed.includes(aliases[name]||name)?(aliases[name]||name):"home";
  $$(".view").forEach(el=>{const on=el.id==="view-"+target;el.hidden=!on;el.classList.toggle("active",on);});
  $$(".nav-link,.side-link").forEach(el=>el.classList.toggle("active",el.dataset.viewTarget===target));
  if($("#account-dropdown"))$("#account-dropdown").hidden=true;
- if(target==="discover")renderCatalog();if(target==="profile")renderProfile();if(target==="friends")loadFriends();
+ if(target==="discover")renderCatalog();if(target==="profile")renderProfile();if(target==="friends"){loadFriends();renderFriends();}if(target==="groups"){loadGroups();renderGroups();}
  if(location.hash!=="#"+target)history.replaceState(null,"","#"+target);
  window.scrollTo({top:0,behavior:"smooth"});
 }
@@ -404,17 +657,33 @@ function init(){
   $("#friends-signin")?.addEventListener("click",()=>openAuth("login"));
   $("#friend-request-form")?.addEventListener("submit",submitFriendRequest);
   $("#friends-refresh")?.addEventListener("click",loadFriends);
-  $("#view-friends")?.addEventListener("click",event=>{const button=event.target.closest("[data-friend-action]");if(button)runFriendAction(button.dataset.friendAction,button.dataset.friendUsername,button);});
+  $("#follow-user-form")?.addEventListener("submit",submitFollowRequest);
+  $("#friends-tabs")?.addEventListener("click",event=>{const button=event.target.closest("[data-friends-tab]");if(button)switchFriendsTab(button.dataset.friendsTab);});
+  $("#home-friends-carousel")?.addEventListener("click",event=>{if(event.target.closest("[data-home-friends-open]"))setView("friends");});
+  $("#global-people-results")?.addEventListener("click",event=>{const follow=event.target.closest("[data-follow-user]");if(follow)followSearchResult(follow.dataset.followUser,follow);const friend=event.target.closest("[data-search-friend]");if(friend){setView("friends");$("#friend-username").value=friend.dataset.searchFriend;$("#friend-username")?.focus();}});
+  $("#sidebar-toggle")?.addEventListener("click",()=>{document.body.classList.toggle("sidebar-collapsed");const expanded=!document.body.classList.contains("sidebar-collapsed");$("#sidebar-toggle").setAttribute("aria-expanded",String(expanded));$("#sidebar-toggle").setAttribute("aria-label",expanded?"Recolher menu":"Expandir menu");});
+  $("#notification-button")?.addEventListener("click",()=>{setView("friends");switchFriendsTab("requests");});
+  $("#settings-shortcut")?.addEventListener("click",()=>setView("profile"));
+  $("#view-friends")?.addEventListener("click",event=>{const message=event.target.closest("[data-direct-message]");if(message){openDirectMessage(message.dataset.directMessage);return;}const button=event.target.closest("[data-friend-action]");if(button)runFriendAction(button.dataset.friendAction,button.dataset.friendUsername,button);});
+ $("#dm-form")?.addEventListener("submit",submitDirectMessage);
+ $("#groups-signin")?.addEventListener("click",()=>openAuth("login"));
+ $("#groups-refresh")?.addEventListener("click",loadGroups);
+ $("#group-create-form")?.addEventListener("submit",createGroup);
+ $("#group-list")?.addEventListener("click",event=>{const button=event.target.closest("[data-group-id]");if(button)selectGroup(button.dataset.groupId);});
+ $("#groups-list")?.addEventListener("click",event=>{const button=event.target.closest("[data-group-id]");if(button)selectGroup(button.dataset.groupId);});
+ $("#group-message-form")?.addEventListener("submit",submitGroupMessage);
+ $("#group-leave")?.addEventListener("click",leaveGroup);
  $("#logout-button")?.addEventListener("click",logout);
  $("#account-trigger")?.addEventListener("click",()=>{$("#account-dropdown").hidden=!$("#account-dropdown").hidden;$("#account-trigger").setAttribute("aria-expanded",String(!$("#account-dropdown").hidden));});
 
  // Pesquisa e catálogo
  $("#search-shortcut")?.addEventListener("click",()=>{setView("discover");$("#catalog-search")?.focus();});
- $("#top-search")?.addEventListener("keydown",e=>{if(e.key==="Enter"){setView("discover");$("#catalog-search").value=e.currentTarget.value;renderCatalog();}});
- $("#catalog-search")?.addEventListener("input",renderCatalog);
+ $("#top-search")?.addEventListener("keydown",e=>{if(e.key==="Enter"){state.globalSearch=e.currentTarget.value;setView("discover");if($("#catalog-search"))$("#catalog-search").value=state.globalSearch;renderCatalog();schedulePeopleSearch(state.globalSearch);}});
+ $("#catalog-search")?.addEventListener("input",()=>{state.globalSearch="";renderCatalog();schedulePeopleSearch($("#catalog-search")?.value||"");});
  $("#catalog-filters")?.addEventListener("click",e=>{const b=e.target.closest("[data-filter]");if(!b)return;state.filter=b.dataset.filter;$$("[data-filter]").forEach(x=>x.classList.toggle("selected",x===b));renderCatalog();});
  $("#game-favorite")?.addEventListener("click",()=>{if(!state.selectedGame)return;const key=state.selectedGame.slug||state.selectedGame.id;const list=favorites();const next=list.includes(key)?list.filter(x=>x!==key):list.concat(key);state.remoteFavorites=null;saveFavorites(next);$("#game-favorite").textContent=next.includes(key)?"★ Favoritado":"☆ Favoritar";renderProfileCollections();});
- $("#game-coming-soon")?.addEventListener("click",()=>{if($("#game-coming-soon").dataset.launch==="darkdoors")window.location.href="./darkdoors/index.html";});
+ $("#game-coming-soon")?.addEventListener("click",()=>{if($("#game-coming-soon").dataset.launch==="darkdoors"){rememberRecentGame("darkdoors");window.location.href="./darkdoors/index.html";}});
+ $("#game-dialog [data-game-tab]").forEach(button=>button.addEventListener("click",()=>setGameTab(button.dataset.gameTab)));
  $("#game-create-similar")?.addEventListener("click",()=>{closeDialog("game-dialog");setView("creators");});
 
  // Perfil
@@ -434,7 +703,7 @@ function init(){
  renderAuth();
  loadCatalogFromServer();
  restoreSession().then(()=>{
-  if(state.profile){$("#login-worlds").hidden=true;setView("home");if(ONLINE)loadServerCollections();}
+  if(state.profile){$("#login-worlds").hidden=true;setView("home");loadFriends();if(ONLINE)loadServerCollections();renderHomeRows();}
   else{$("#login-worlds").hidden=false;setView("home");openAuth("login");}
  }).catch(()=>{state.profile=null;$("#login-worlds").hidden=false;openAuth("login");});
 }
