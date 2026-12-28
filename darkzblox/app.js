@@ -175,6 +175,129 @@ async function searchPeople(query){
 function schedulePeopleSearch(query){
  clearTimeout(state.peopleSearchTimer);state.peopleSearchTimer=setTimeout(()=>searchPeople(query),260);
 }
+function renderDirectMessages(){
+ const host=$("#dm-messages");if(!host)return;host.replaceChildren();
+ if(!state.dmMessages.length){const empty=document.createElement("p");empty.className="friends-empty";empty.textContent="Esta conversa ainda não tem mensagens.";host.append(empty);return;}
+ for(const message of state.dmMessages){
+  const row=document.createElement("article");row.className="dm-message"+(message.sender===state.profile?.username?" mine":"");
+  const sender=document.createElement("strong");sender.textContent=message.sender||"Jogador";
+  const body=document.createElement("p");body.textContent=message.body||"";
+  const time=document.createElement("small");time.textContent=message.created_at?new Date(Number(message.created_at)*1000).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}):"";
+  row.append(sender,body,time);host.append(row);
+ }
+ host.scrollTop=host.scrollHeight;
+}
+async function openDirectMessage(username){
+ if(!ONLINE||!state.profile){notify("Entre com DARK LOGIN para acessar mensagens.",true);return;}
+ state.dmUsername=String(username||"").trim();state.dmMessages=[];
+ $("#dm-title").textContent="Mensagem para @"+state.dmUsername;
+ $("#dm-status").textContent="Conversa privada entre amigos aceitos. As mensagens são carregadas do DARK LOGIN.";
+ $("#dm-input").disabled=true;$("#dm-send").disabled=true;
+ $("#dm-messages").innerHTML='<p class="friends-empty">Carregando conversa…</p>';
+ showDialog($("#direct-message-dialog"));
+ try{
+  const result=await api("/api/chat/messages?with="+encodeURIComponent(state.dmUsername));
+  state.dmMessages=result.messages||[];renderDirectMessages();
+  $("#dm-input").disabled=false;$("#dm-send").disabled=false;$("#dm-input").focus();
+ }catch(error){$("#dm-messages").textContent=error.message||"Não foi possível carregar a conversa.";}
+}
+async function submitDirectMessage(event){
+ event.preventDefault();
+ if(!state.dmUsername||!ONLINE)return;
+ const input=$("#dm-input"),button=$("#dm-send"),message=String(input.value||"").trim();
+ if(!message)return;
+ button.disabled=true;
+ try{
+  const result=await api("/api/chat/messages",{method:"POST",body:JSON.stringify({with:state.dmUsername,message})});
+  if(result.message)state.dmMessages.push(result.message);
+  input.value="";renderDirectMessages();
+ }catch(error){notify(error.message||"Não foi possível enviar a mensagem.",true);}
+ finally{button.disabled=false;input.focus();}
+}
+
+function renderGroupMessages(){
+ const host=$("#group-messages");if(!host)return;host.replaceChildren();
+ if(!state.selectedGroup){const empty=document.createElement("p");empty.className="friends-empty";empty.textContent="Selecione um grupo para carregar as mensagens.";host.append(empty);return;}
+ if(!state.groupMessages.length){const empty=document.createElement("p");empty.className="friends-empty";empty.textContent="Este grupo ainda não tem mensagens.";host.append(empty);return;}
+ for(const message of state.groupMessages){
+  const row=document.createElement("article");row.className="group-message";
+  const sender=document.createElement("strong");sender.textContent=message.sender||"Jogador";
+  const body=document.createElement("p");body.textContent=message.body||"";
+  const time=document.createElement("small");time.textContent=message.created_at?new Date(Number(message.created_at)*1000).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}):"";
+  row.append(sender,body,time);host.append(row);
+ }
+ host.scrollTop=host.scrollHeight;
+}
+function renderGroups(){
+ const guest=$("#groups-guest"),content=$("#groups-content");if(!guest||!content)return;
+ const signed=!!state.profile;guest.hidden=signed;content.hidden=!signed;
+ if(!signed)return;
+ const create=$("#group-create-form");
+ if(create)create.querySelectorAll("input,button").forEach(el=>el.disabled=!ONLINE);
+ const list=$("#groups-list");
+ if(!ONLINE){list.innerHTML='<p class="friends-empty">Grupos exigem uma conta DARK LOGIN conectada.</p>';}
+ else if(state.groupBusy&&!state.groups.length){list.innerHTML='<p class="friends-empty">Carregando grupos…</p>';}
+ else if(!state.groups.length){list.innerHTML='<p class="friends-empty">Você ainda não participa de grupos. Crie um e convide amigos aceitos.</p>';}
+ else list.innerHTML=state.groups.map(group=>'<button type="button" class="group-list-item'+(Number(state.selectedGroup?.id)===Number(group.id)?" active":"")+'" data-group-id="'+Number(group.id)+'"><strong>'+escapeHTML(group.name)+'</strong><small>'+numberLabel(group.member_count||0)+' membros · '+escapeHTML(group.member_role||"membro")+'</small><span>'+escapeHTML(group.last_message||"Sem mensagens")+'</span></button>').join("");
+ const selected=state.selectedGroup;
+ $("#group-selected-title").textContent=selected?.name||"Selecione um grupo";
+ $("#group-selected-meta").textContent=selected?numberLabel(selected.member_count||state.groupMembers.length)+" membros · DARKZ Social":"Suas conversas de grupo aparecem aqui.";
+ $("#group-leave").disabled=!selected||!ONLINE;
+ $("#group-message-input").disabled=!selected||!ONLINE;
+ $("#group-send").disabled=!selected||!ONLINE;
+ const memberHost=$("#group-members-list");
+ memberHost.innerHTML=state.groupMembers.map(member=>'<span class="group-member-chip">'+escapeHTML(member.username)+(member.member_role==="owner"?" · dono":"")+'</span>').join("");
+ renderGroupMessages();
+}
+async function loadGroups(){
+ if(!state.profile){renderGroups();return;}
+ if(!ONLINE){state.groups=[];state.selectedGroup=null;renderGroups();return;}
+ state.groupBusy=true;renderGroups();
+ try{
+  const result=await api("/api/groups");state.groups=result.groups||[];
+  if(state.selectedGroup&&!state.groups.some(group=>Number(group.id)===Number(state.selectedGroup.id)))state.selectedGroup=null;
+ }catch(error){notify("Não foi possível carregar grupos: "+error.message,true);}
+ finally{state.groupBusy=false;renderGroups();}
+}
+async function selectGroup(id){
+ const group=state.groups.find(item=>Number(item.id)===Number(id));if(!group)return;
+ state.selectedGroup=group;state.groupMessages=[];state.groupMembers=[];renderGroups();
+ try{
+  const [messages,members]=await Promise.all([api("/api/groups/"+Number(id)+"/messages"),api("/api/groups/"+Number(id)+"/members")]);
+  state.groupMessages=messages.messages||[];state.groupMembers=members.members||[];renderGroups();
+ }catch(error){notify(error.message||"Não foi possível abrir este grupo.",true);}
+}
+async function createGroup(event){
+ event.preventDefault();
+ if(!ONLINE||!state.profile){notify("Entre com DARK LOGIN para criar grupos.",true);return;}
+ const name=String($("#group-name").value||"").trim();
+ const members=String($("#group-members-input").value||"").split(",").map(value=>value.trim()).filter(Boolean);
+ if(name.length<3||name.length>32||members.length<1||members.length>11){notify("Use um nome de 3–32 caracteres e informe de 1 a 11 amigos aceitos.",true);return;}
+ const button=$("#group-create-form button[type=submit]");button.disabled=true;
+ try{
+  const result=await api("/api/groups",{method:"POST",body:JSON.stringify({name,members})});
+  $("#group-create-form").reset();notify("Grupo criado.");
+  await loadGroups();if(result.group?.id)await selectGroup(result.group.id);
+ }catch(error){notify(error.message||"Não foi possível criar o grupo.",true);}
+ finally{button.disabled=false;}
+}
+async function submitGroupMessage(event){
+ event.preventDefault();if(!state.selectedGroup||!ONLINE)return;
+ const input=$("#group-message-input"),button=$("#group-send"),message=String(input.value||"").trim();if(!message)return;
+ button.disabled=true;
+ try{
+  const result=await api("/api/groups/"+Number(state.selectedGroup.id)+"/messages",{method:"POST",body:JSON.stringify({message})});
+  if(result.message)state.groupMessages.push(result.message);input.value="";renderGroupMessages();
+ }catch(error){notify(error.message||"Não foi possível enviar a mensagem ao grupo.",true);}
+ finally{button.disabled=false;input.focus();}
+}
+async function leaveGroup(){
+ if(!state.selectedGroup||!ONLINE)return;
+ const id=Number(state.selectedGroup.id);
+ if(!window.confirm("Sair do grupo "+state.selectedGroup.name+"?"))return;
+ try{await api("/api/groups/"+id+"/leave",{method:"POST",body:JSON.stringify({})});state.selectedGroup=null;state.groupMessages=[];state.groupMembers=[];notify("Você saiu do grupo.");await loadGroups();}
+ catch(error){notify(error.message||"Não foi possível sair do grupo.",true);}
+}
 async function submitFriendRequest(event){
  event.preventDefault();
  if(!state.profile||!ONLINE){notify("Entre com sua conta DARK LOGIN para adicionar amigos.",true);return;}
