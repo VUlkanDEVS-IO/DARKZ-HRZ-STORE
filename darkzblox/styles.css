@@ -213,3 +213,49 @@ body.sidebar-collapsed .footer{margin-left:64px}
 @media(prefers-reduced-motion:reduce){
  .game-card,.experience-grid{scroll-behavior:auto;transition:none}
 }
+
+
+/* DARKZ Social: groups and direct messages */
+.friend-card-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.friend-card-actions .button{min-height:31px;padding:7px 10px;font-size:10px}
+.groups-layout{display:grid;grid-template-columns:minmax(250px,.72fr) minmax(0,1.5fr);gap:14px;margin-top:18px;min-height:510px}
+.groups-sidebar,.group-workspace{background:#222527;border:1px solid var(--dz-line);border-radius:10px;min-width:0;overflow:hidden}
+.groups-sidebar{padding:14px}
+.groups-panel-head,.group-workspace-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.groups-panel-head h2,.group-workspace-head h2{font-size:16px;margin:0}
+.groups-list{display:flex;flex-direction:column;gap:6px;margin:13px 0 18px}
+.group-list-item{display:flex;flex-direction:column;gap:5px;width:100%;padding:11px 12px;border:1px solid transparent;border-radius:8px;text-align:left;background:#292c2e;color:#fff}
+.group-list-item:hover,.group-list-item.active{border-color:#60676a;background:#303538}
+.group-list-item strong{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.group-list-item small,.group-list-item span{color:#9da4a7;font-size:9px}
+.group-list-item span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.group-create-form{border-top:1px solid var(--dz-line);padding-top:15px;display:flex;flex-direction:column;gap:8px}
+.group-create-form h3{font-size:13px;margin:0 0 3px}
+.group-create-form label{font-size:10px;color:#c4c8ca;font-weight:650}
+.group-create-form input,.dm-form input,.group-message-form input{min-width:0;width:100%;height:39px;border:1px solid var(--dz-line);border-radius:7px;background:#141719;color:#fff;padding:0 11px;font-size:11px}
+.group-create-form small{font-size:9px;color:#92999c;line-height:1.5}
+.group-workspace{display:flex;flex-direction:column;padding:16px}
+.group-workspace-head{padding-bottom:13px;border-bottom:1px solid var(--dz-line)}
+.group-workspace-head h2{margin:4px 0}
+.group-workspace-head p{font-size:10px;color:#9da4a7;margin:0}
+.group-members-list{display:flex;flex-wrap:wrap;gap:6px;padding:12px 0}
+.group-member-chip{border:1px solid var(--dz-line);background:#292c2e;border-radius:18px;padding:5px 9px;color:#c4c8ca;font-size:9px}
+.group-messages{flex:1;min-height:240px;max-height:440px;overflow:auto;display:flex;flex-direction:column;gap:9px;padding:12px 0}
+.group-message,.dm-message{max-width:min(84%,560px);align-self:flex-start;border:1px solid var(--dz-line);background:#292c2e;border-radius:9px;padding:9px 11px}
+.group-message strong,.dm-message strong{font-size:10px;color:#fff}
+.group-message p,.dm-message p{font-size:11px;line-height:1.55;margin:4px 0;color:#dfe1e2;white-space:pre-wrap;overflow-wrap:anywhere}
+.group-message small,.dm-message small{font-size:8px;color:#8d9598}
+.dm-message.mine{align-self:flex-end;background:#18392e;border-color:#00b06f40}
+.group-message-form,.dm-form{display:flex;gap:8px;border-top:1px solid var(--dz-line);padding-top:12px}
+.group-message-form .button,.dm-form .button{min-width:86px}
+.dm-message-card{display:flex;flex-direction:column;gap:8px}
+.dm-messages{min-height:230px;max-height:52vh;overflow:auto;display:flex;flex-direction:column;gap:9px;padding:10px 0}
+.global-social-search{margin:22px 0;padding-top:18px;border-top:1px solid var(--dz-line)}
+@media(max-width:900px){.groups-layout{grid-template-columns:1fr}.groups-sidebar{order:0}.group-workspace{min-height:440px}}
+@media(max-width:720px){
+ .friend-card-actions{grid-column:2;justify-content:flex-start}
+ .friend-card{grid-template-columns:42px minmax(0,1fr)}
+ .group-workspace{padding:12px}.group-workspace-head{align-items:flex-start;flex-wrap:wrap}
+ .group-message-form .button,.dm-form .button{min-width:70px}
+ .dm-message{max-width:94%}
+}
