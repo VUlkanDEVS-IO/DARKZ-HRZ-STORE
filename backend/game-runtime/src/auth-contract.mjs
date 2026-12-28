@@ -4,11 +4,11 @@ export async function sha256Base64Url(value) {
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(String(value))));
   let binary = "";
   for (const byte of digest) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 }
 
 export function readDarkLoginBearerToken(request) {
-  const token = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+  const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
   return token && token.length <= 256 ? token : null;
 }
 
