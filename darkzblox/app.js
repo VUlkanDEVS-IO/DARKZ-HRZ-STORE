@@ -674,8 +674,8 @@ function init(){
  $("#auth-recovery")?.addEventListener("click",()=>notify("A recuperação de senha ainda não está disponível no servidor DARK LOGIN.",true));
  $("#auth-email-code")?.addEventListener("click",()=>notify("Login por código de e-mail ainda não é oferecido pelo servidor DARK LOGIN.",true));
  $("#auth-device-login")?.addEventListener("click",()=>notify("O login em outro dispositivo ainda não é oferecido pelo servidor DARK LOGIN.",true));
- $("[data-auth-gender]").forEach(button=>button.addEventListener("click",()=>{
-  $("[data-auth-gender]").forEach(option=>{const selected=option===button;option.classList.toggle("selected",selected);option.setAttribute("aria-pressed",String(selected));});
+ $$("[data-auth-gender]").forEach(button=>button.addEventListener("click",()=>{
+  $$("[data-auth-gender]").forEach(option=>{const selected=option===button;option.classList.toggle("selected",selected);option.setAttribute("aria-pressed",String(selected));});
  }));
  $("#profile-signup")?.addEventListener("click",()=>openAuth("signup"));
  $("#auth-form")?.addEventListener("submit",submitAuth);
