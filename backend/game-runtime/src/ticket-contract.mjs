@@ -1,6 +1,5 @@
 import { sha256Base64Url } from "./auth-contract.mjs";
 
-const encoder = new TextEncoder();
 
 function randomTicket() {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
