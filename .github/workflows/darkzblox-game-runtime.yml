@@ -3,17 +3,19 @@ name: DARKZ authoritative game runtime
 on:
   push:
     branches:
-      - feature/darkzblox-authoritative-runtime-003
+      - integration/darkzblox-foundation-001
     paths:
       - "backend/game-runtime/**"
       - ".github/workflows/darkzblox-game-runtime.yml"
   pull_request:
+    branches:
+      - integration/darkzblox-foundation-001
     paths:
       - "backend/game-runtime/**"
       - ".github/workflows/darkzblox-game-runtime.yml"
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   test-and-build:
@@ -23,9 +25,6 @@ jobs:
         working-directory: backend/game-runtime
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: feature/darkzblox-authoritative-runtime-003
-          token: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -34,15 +33,3 @@ jobs:
       - run: npm install --ignore-scripts
       - run: npm test
       - run: npx wrangler deploy --dry-run --outdir=dist
-      - name: Commit built Worker bundle for reviewed Cloudflare deployment
-        if: github.event_name == 'push'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add dist
-          if git diff --cached --quiet; then
-            echo "No bundle changes to commit"
-          else
-            git commit -m "Build DARKZ authoritative runtime bundle"
-            git push origin HEAD:feature/darkzblox-authoritative-runtime-003
-          fi
