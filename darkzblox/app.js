@@ -401,6 +401,7 @@ function init(){
  $$("[data-auth-mode]").forEach(b=>b.addEventListener("click",()=>{state.mode=b.dataset.authMode;renderAuth();}));
  $$("[data-close-dialog]").forEach(b=>b.addEventListener("click",()=>closeDialog(b.dataset.closeDialog)));
  $$("[data-view-target]").forEach(b=>b.addEventListener("click",()=>setView(b.dataset.viewTarget)));
+  $("#friends-signin")?.addEventListener("click",()=>openAuth("login"));
   $("#friend-request-form")?.addEventListener("submit",submitFriendRequest);
   $("#friends-refresh")?.addEventListener("click",loadFriends);
   $("#view-friends")?.addEventListener("click",event=>{const button=event.target.closest("[data-friend-action]");if(button)runFriendAction(button.dataset.friendAction,button.dataset.friendUsername,button);});
