@@ -31,7 +31,7 @@ test('portal provides a direct third-person lobby entry and a Studio route', asy
 
 test('portal does not label last-seen metadata as real-time presence', async () => {
   const app = await read('app.js');
-  assert.match(app, /Último acesso registrado, não presença em tempo real/);
+  assert.match(app, /último acesso registrado, não presença em tempo real/i);
   assert.match(app, /function lastSeenLabel/);
 });
 
