@@ -44,6 +44,6 @@ test("server payload rejects prototype keys and non-JSON values", () => {
 
 test("server chat filter masks profanities without matching inside ordinary words", () => {
   assert.equal(filterChatText("olá, porra!"), "olá, *****!");
-  assert.equal(filterChatText("isso é filho da puta."), "isso é ***** ** *****.");
+  assert.equal(filterChatText("isso é filho da puta."), "isso é ***** ** ****.");
   assert.equal(filterChatText("meu computador está pronto"), "meu computador está pronto");
 });
