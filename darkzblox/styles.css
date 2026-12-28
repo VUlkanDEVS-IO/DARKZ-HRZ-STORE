@@ -46,3 +46,38 @@
 .world-art.wdoors{background:radial-gradient(ellipse at 50% 35%,#535a55,#202622 46%,#101311)}.world-art.wdoors b{background:#111512;border:5px solid #778078;box-shadow:0 0 0 5px #1d241f}.world-art.wzsaken{background:radial-gradient(circle,#64434a,#241a1c 58%,#100e10)}.world-art.wzsaken b{background:linear-gradient(135deg,#88616a,#211719)}.world-art.wfruits{background:radial-gradient(circle,#977449,#3c3020 57%,#14110d)}.world-art.wfruits b{background:linear-gradient(135deg,#c18c4a,#604326)}.world-art.wbrook{background:linear-gradient(145deg,#52636a,#29343a 60%,#14191d)}.world-art.wbrook b{background:linear-gradient(135deg,#a7b6b8,#34464c)}.world-art.wmurder{background:radial-gradient(circle,#754b4b,#2a1b1c 60%,#100e10)}.world-art.wmurder b{background:linear-gradient(135deg,#baaaa9,#342222)}.world-art.wtower{background:linear-gradient(160deg,#536274,#2a3440 61%,#11151c)}.world-art.wtower b{background:linear-gradient(180deg,#b9c5cb,#29333d)}
 @media(max-width:760px){.catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.game-detail-card{grid-template-columns:1fr;padding:18px}.game-detail-art{aspect-ratio:16/9}.studio-layout{grid-template-columns:1fr}.studio-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));overflow-x:auto}.studio-step{min-height:56px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:8px 7px;font-size:8px;white-space:normal}.studio-step b{font-size:10px}.studio-panel{padding:16px}.spec-list{grid-template-columns:1fr}.home-banner{min-height:190px;padding:22px}.home-banner-mark{font-size:55px;padding-right:0}.creator-cta{align-items:flex-start;flex-direction:column}.profile-tabs{gap:18px}}
 @media(max-width:480px){.home-banner-mark{display:none}.catalog-grid{gap:12px}.game-card-title{font-size:11px}.game-card-creator{font-size:9px}.game-modal{width:calc(100% - 18px)}.studio-step{font-size:7px}.studio-step b{font-size:9px}.studio-footer .button{padding:7px 10px;font-size:9px}.world-gallery{inset:5% -24% 4%;width:148%;grid-template-columns:repeat(3,minmax(100px,1fr));gap:8px}.world-art{min-height:95px}.world-card-label strong{font-size:9px}}
+
+
+
+/* Social / friends dashboard */
+.friends-toolbar{display:flex;align-items:end;gap:12px;margin:22px 0 12px;padding:16px;border:1px solid var(--line,#e5e7eb);border-radius:14px;background:var(--surface,#fff)}
+.friend-request-form{display:grid;gap:8px;flex:1;min-width:0}
+.friend-request-form>label{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#737780)}
+.friend-request-form>div{display:flex;gap:8px}
+.friend-request-form input{flex:1;min-width:0;height:44px;padding:0 13px;border:1px solid var(--line,#dedfe2);border-radius:9px;background:var(--surface,#fff);color:inherit;font:inherit}
+.friends-note{margin:0 0 18px;color:var(--muted,#777);font-size:13px;line-height:1.5}
+.friends-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.friends-panel{min-width:0;padding:16px;border:1px solid var(--line,#e6e7e9);border-radius:14px;background:var(--surface,#fff);box-shadow:0 6px 24px rgba(15,18,25,.035)}
+.friends-panel:first-child{grid-row:span 2}
+.friends-panel>header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--line,#eceef0)}
+.friends-panel>header h2{margin:0;font-size:16px;font-weight:800}
+.friends-panel>header span{color:var(--muted,#888);font-size:10px;font-weight:800;letter-spacing:.12em}
+.friends-list{display:grid;gap:9px}
+.friend-card{display:flex;align-items:center;gap:11px;min-width:0;padding:10px;border:1px solid var(--line,#eceef0);border-radius:11px;background:rgba(120,125,135,.035)}
+.friend-avatar{flex:0 0 42px;width:42px;height:42px;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:linear-gradient(145deg,#31353c,#15181c);color:white;font-weight:800}
+.friend-avatar img{width:100%;height:100%;object-fit:cover}
+.friend-copy{display:grid;gap:2px;flex:1;min-width:0}
+.friend-copy strong,.friend-copy>span,.friend-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.friend-copy strong{font-size:13px;color:var(--text,#17191b)}
+.friend-copy>span{font-size:12px;color:var(--muted,#7b7f86)}
+.friend-copy small{font-size:10px;color:var(--muted,#92969d)}
+.friend-action{min-height:34px;padding:0 10px;white-space:nowrap;font-size:11px}
+.friend-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px}
+.friends-empty{padding:13px;margin:0;border:1px dashed var(--line,#e5e7eb);border-radius:10px;color:var(--muted,#7c8088);font-size:13px;text-align:center}
+@media(max-width:900px){.friends-grid{grid-template-columns:1fr}.friends-panel:first-child{grid-row:auto}}
+@media(max-width:600px){.friends-toolbar{align-items:stretch;flex-direction:column}.friend-request-form>div{flex-direction:column}.friend-request-form>div .button{width:100%}.friend-card{flex-wrap:wrap}.friend-copy{min-width:calc(100% - 62px)}.friend-card>.friend-action,.friend-actions{margin-left:52px}}
+
+
+/* Portal links share the same visual rhythm as their button-based siblings. */
+.main-nav a.nav-link { display:inline-flex; align-items:center; text-decoration:none; white-space:nowrap; }
+.sidebar a.side-link { text-decoration:none; }

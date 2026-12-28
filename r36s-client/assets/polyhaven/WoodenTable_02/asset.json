@@ -1,0 +1,57 @@
+{
+  "id": "polyhaven-wooden-table-02",
+  "sourceId": "WoodenTable_02",
+  "name": "Wooden Table 02",
+  "author": "Fran Calvente",
+  "license": "CC0-1.0",
+  "sourceUrl": "https://polyhaven.com/a/WoodenTable_02",
+  "sourcePage": "https://polyhaven.com/a/WoodenTable_02",
+  "format": "gltf",
+  "quality": "1k",
+  "units": "meters",
+  "sourceUnits": "millimeters",
+  "runtimeScale": 0.001,
+  "dimensions": [
+    0.30068,
+    0.30068,
+    0.41766
+  ],
+  "dimensionsMm": [
+    300.68,
+    300.68,
+    417.66
+  ],
+  "triangles": 1514,
+  "textureMaxDimension": 1024,
+  "sha256": "af6bf7684e9ee803315356406d1e85743fccc1447de3e017c63da7b5358ceeb8",
+  "attribution": "",
+  "reviewStatus": "approved",
+  "files": [
+    {
+      "path": "model.gltf",
+      "bytes": 1644,
+      "sha256": "af6bf7684e9ee803315356406d1e85743fccc1447de3e017c63da7b5358ceeb8"
+    },
+    {
+      "path": "textures/WoodenTable_02_arm_1k.jpg",
+      "bytes": 157036,
+      "sha256": "232a482ff423c5c214c8a892b378b56995f53058f9c4ee5fb5c1798c9afa2adf"
+    },
+    {
+      "path": "textures/WoodenTable_02_nor_gl_1k.jpg",
+      "bytes": 149799,
+      "sha256": "9ceabc356fb177af63e118c1ea24245fcec627a027c0e5503fb5d2165e0f5aa3"
+    },
+    {
+      "path": "WoodenTable_02.bin",
+      "bytes": 49564,
+      "sha256": "740bca56c0c6eff1209bb046825f5a8467badef1aebe38aab80d309884d4352e"
+    },
+    {
+      "path": "textures/WoodenTable_02_diff_1k.jpg",
+      "bytes": 144218,
+      "sha256": "559a27ea7d127010c5557213020b7d4e43d57289ca041291665dfe1213f5fe6c"
+    }
+  ],
+  "totalBytes": 502261
+}

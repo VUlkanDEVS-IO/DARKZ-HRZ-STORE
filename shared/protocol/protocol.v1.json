@@ -1,0 +1,26 @@
+{
+  "protocol": "websocket-v1",
+  "version": 1,
+  "encoding": "json",
+  "maxMessageBytes": 4096,
+  "movementHz": 12,
+  "clientToServer": [
+    "ping",
+    "ready",
+    "input",
+    "respawn",
+    "chat",
+    "script"
+  ],
+  "serverToClient": [
+    "welcome",
+    "player_joined",
+    "player_ready",
+    "player_left",
+    "state",
+    "chat",
+    "server_event",
+    "error",
+    "pong"
+  ]
+}

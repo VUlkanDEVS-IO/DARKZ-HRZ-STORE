@@ -1,0 +1,57 @@
+{
+  "id": "polyhaven-chandelier-01",
+  "sourceId": "Chandelier_01",
+  "name": "Chandelier 01",
+  "author": "Kirill Sannikov",
+  "license": "CC0-1.0",
+  "sourceUrl": "https://polyhaven.com/a/Chandelier_01",
+  "sourcePage": "https://polyhaven.com/a/Chandelier_01",
+  "format": "gltf",
+  "quality": "1k",
+  "units": "meters",
+  "sourceUnits": "millimeters",
+  "runtimeScale": 0.001,
+  "dimensions": [
+    0.74646,
+    0.81555,
+    0.79827
+  ],
+  "dimensionsMm": [
+    746.46,
+    815.55,
+    798.27
+  ],
+  "triangles": 26860,
+  "textureMaxDimension": 1024,
+  "sha256": "2f29a7cd8e3e3888db1aa07a471a82ebc103390c5d45a7991fe620d306637190",
+  "attribution": "",
+  "reviewStatus": "approved",
+  "files": [
+    {
+      "path": "model.gltf",
+      "bytes": 2675,
+      "sha256": "2f29a7cd8e3e3888db1aa07a471a82ebc103390c5d45a7991fe620d306637190"
+    },
+    {
+      "path": "textures/Chandelier_01_nor_gl_1k.jpg",
+      "bytes": 171686,
+      "sha256": "0830646c51d8d7a8af90b716768052aba973f9b2e43ac40fdaf7e5aeacbe0244"
+    },
+    {
+      "path": "Chandelier_01.bin",
+      "bytes": 892104,
+      "sha256": "f476cc0c0eed8ccc31c49fc797e00ac6a0c8666c345aa933a9accd5762c06cd1"
+    },
+    {
+      "path": "textures/Chandelier_01_arm_1k.jpg",
+      "bytes": 151301,
+      "sha256": "f557f4872ed9a586728df285b5ee7d1e4a48aef81d8040d1e423a7fc02602e4e"
+    },
+    {
+      "path": "textures/Chandelier_01_diff_1k.jpg",
+      "bytes": 86766,
+      "sha256": "b52eaa35e990d61842006ee8c4a24e08c82e36d87e9ff7a751a6400547a0eba2"
+    }
+  ],
+  "totalBytes": 1304532
+}

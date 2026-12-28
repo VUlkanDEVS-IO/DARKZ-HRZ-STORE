@@ -1,0 +1,32 @@
+name: Import Kenney CC0 Character Pack
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Safely download official CC0 character pack
+        run: python3 tools/assets/import-kenney.py
+      - name: Validate the imported package
+        run: |
+          python3 -m py_compile tools/assets/import-kenney.py
+          test -s darkzblox/assets/kenney-blocky-characters/manifest.json
+          test -s darkzblox/assets/kenney-blocky-characters/LICENSE.md
+      - name: Commit canonical web asset source and provenance
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add darkzblox/assets/kenney-blocky-characters
+          if git diff --cached --quiet; then echo 'No asset changes to commit.'; exit 0; fi
+          git commit -m 'assets: import Kenney Blocky Characters CC0 pack'
+          git push
