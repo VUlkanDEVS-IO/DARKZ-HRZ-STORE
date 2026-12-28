@@ -36,7 +36,6 @@ jobs:
                   if total > 16 * 1024 * 1024:
                       raise SystemExit('Foundation source bundle exceeds 16 MiB.')
               archive.extractall('.', filter='data')
-          bundle.unlink()
           PY
           python3 tools/apply-platform-foundation.py
       - name: Import official CC0 asset packs
@@ -61,8 +60,10 @@ jobs:
           node --check darkzblox/backend/worker.js
           python3 -m py_compile tools/apply-platform-foundation.py tools/assets/import-kenney.py tools/assets/download-polyhaven.py tools/assets/prepare-r36s-assets.py
       - name: Build and package the R36S ARM64 client
+        if: "!contains(github.event.head_commit.message, '[skip-r36s-build]')"
         run: bash tools/build-r36s.sh
       - name: Upload PortMaster package
+        if: "!contains(github.event.head_commit.message, '[skip-r36s-build]')"
         uses: actions/upload-artifact@v4
         with:
           name: DARKZBLOX-R36S-PortMaster
@@ -74,7 +75,10 @@ jobs:
           set -euo pipefail
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          rm -f DARKZBLOX-R36S-PortMaster.tar.gz
+          rm -rf dist r36s-client/build
           git add -A
+          git reset -- .github/workflows/
           if git diff --cached --quiet; then echo 'No changes to commit.'; exit 0; fi
           git commit -m 'platform: apply modular DARKZBLOX foundation and import CC0 assets'
           git push
