@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { classifyGlobalSearch, getRecentExperiences, isSocialTabAvailable } from './portal-community.mjs';
+import { bindExperienceCards, classifyGlobalSearch, formatLastSeen, getRecentExperiences, isSocialTabAvailable } from './portal-community.mjs';
 
 test('global search treats @handle as an exact player lookup without converting ordinary words', () => {
   assert.deepEqual(classifyGlobalSearch('@Dark_Player'), { kind: 'player', username: 'Dark_Player' });
@@ -35,7 +35,25 @@ test('continue playing includes only unique recently opened experiences that sti
 test('social navigation marks only server-supported friends and request views as available', () => {
   assert.equal(isSocialTabAvailable('friends'), true);
   assert.equal(isSocialTabAvailable('requests'), true);
-  assert.equal(isSocialTabAvailable('following'), false);
-  assert.equal(isSocialTabAvailable('followers'), false);
+  assert.equal(isSocialTabAvailable('following'), true);
+  assert.equal(isSocialTabAvailable('followers'), true);
   assert.equal(isSocialTabAvailable('unknown'), false);
+});
+
+test('last-seen labels describe a timestamp rather than implying live presence', () => {
+  assert.equal(formatLastSeen(1000, 1060), 'Último acesso há pouco');
+  assert.equal(formatLastSeen(1000, 2200), 'Último acesso há 20 min');
+  assert.equal(formatLastSeen(0, 2200), 'Último acesso não informado');
+});
+
+test('experience cards bind the selected card once and open its own experience ID', () => {
+  const button = new EventTarget();
+  button.dataset = { gameId: 'darkdoors' };
+  const root = { querySelectorAll: selector => selector === '[data-game-id]' ? [button] : [] };
+  const opened = [];
+  const openGame = id => opened.push(id);
+  assert.equal(bindExperienceCards(root, openGame), 1);
+  assert.equal(bindExperienceCards(root, openGame), 0);
+  button.dispatchEvent(new Event('click'));
+  assert.deepEqual(opened, ['darkdoors']);
 });
