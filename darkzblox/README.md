@@ -189,3 +189,27 @@ Configure no darkzblox/config.js o endereço local de API e, quando aplicável, 
 - R2: não ativado na conta; upload/download binário e publicação de jogos estão bloqueados. O frontend não afirma que os pacotes estão na nuvem.
 - R36S: existe cliente Godot ARM64 experimental. A compilação precisa ser validada com a versão real de glibc do ArkOS e smoke-test no dispositivo antes de declarar o pacote instalável.
 - Plano gratuito: Workers/D1/DO e GitHub Pages têm limites de uso e disponibilidade próprios. Não existe garantia de custo zero ilimitado; não habilite produtos que peçam checkout sem revisão explícita.
+
+
+### Túneis de desenvolvimento (não são infraestrutura de produção)
+
+Com o portal/API local em execução, é possível testar a conexão de outro dispositivo sem publicar a aplicação:
+
+~~~sh
+# Cloudflare Tunnel: URL HTTPS temporária para o serviço local
+cloudflared tunnel --url http://localhost:4173
+
+# ngrok: endpoint HTTP/HTTPS de teste
+ngrok http 4173
+
+# Localtunnel: endpoint temporário
+npx localtunnel --port 4173
+
+# Pinggy: túnel SSH temporário
+ssh -p 443 -R0:localhost:4173 a.pinggy.io
+
+# Tailscale: conexão privada PC ↔ R36S; mostra o IP Tailscale do PC
+tailscale ip -4
+~~~
+
+Cloudflare Tunnel, ngrok, Localtunnel e Pinggy expõem um serviço de teste por um endereço temporário, sujeito às políticas e limites próprios de cada fornecedor. Tailscale cria conectividade privada entre dispositivos e não publica o servidor na Internet. Não coloque credenciais no serviço local exposto; use contas de teste e encerre o túnel após a depuração. O cliente Web deve usar uma origem HTTPS/WSS compatível quando aberto em GitHub Pages.
