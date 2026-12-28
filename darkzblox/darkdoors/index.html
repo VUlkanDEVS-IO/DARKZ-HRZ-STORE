@@ -4,15 +4,15 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#090a0d"><meta name="description" content="DARKDOORS — protótipo de terror com lobby em terceira pessoa e hotel em primeira pessoa.">
 <title>DARKDOORS 001 — DARKZBLOX</title>
-<link rel="stylesheet" href="./game.css?v=004">
+<link rel="stylesheet" href="./game.css?v=005">
 <link rel="stylesheet" href="../platform-ui/theme.css?v=foundation002">
 <script src="../config.js?v=foundation002"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
-<script type="module" src="./game.js?v=004"></script>
+<script type="module" src="./game.js?v=005"></script>
 <script type="module" src="../platform-ui/bootstrap.js?v=foundation002"></script>
 </head>
 <body>
-<div id="game-root"><canvas id="game"></canvas><div id="platform-ui-root" data-device="web" aria-label="DARKZBLOX game interface"></div>
+<div id="game-root"><canvas id="game" tabindex="0" role="application" aria-label="DARKZBLOX lobby 3D"></canvas><div id="platform-ui-root" data-device="web" aria-label="DARKZBLOX game interface"></div>
 <div class="grain"></div><div class="vignette"></div>
 <header class="hud-top"><div class="topbar-left"><div class="topbar-tools"><button class="topbar-icon" id="menu-toggle" type="button" aria-label="Menu e configurações" title="Menu">☰</button><button class="topbar-icon" id="chat-toggle" type="button" aria-label="Alternar chat" aria-pressed="true" title="Chat">▤</button></div><a href="../studio.html" class="back">← STUDIO</a></div><div class="brand">DARK<span>DOORS</span><small>PROTÓTIPO 001</small></div><div class="room-label">SALA <b id="room-number">LOBBY</b></div></header>
 <div id="crosshair" class="crosshair">+</div>
